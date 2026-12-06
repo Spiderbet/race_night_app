@@ -1,0 +1,32 @@
+@import '@fontsource/bricolage-grotesque/latin-500.css';
+@import '@fontsource/bricolage-grotesque/latin-700.css';
+@import '@fontsource/bricolage-grotesque/latin-800.css';
+@import '@fontsource/space-mono/latin-400.css';
+@import '@fontsource/space-mono/latin-700.css';
+
+:root {
+  --ink: #111111;
+  --paper: #FFF4DE;
+  --panel: #FFFFFF;
+  --hot: #FF2E2E;
+  --sun: #FFD400;
+  --sky: #1F5BFF;
+  --mint: #00B86B;
+  --muted: #6B6253;
+  --font: 'Bricolage Grotesque', system-ui, sans-serif;
+  --mono: 'Space Mono', ui-monospace, monospace;
+  --line: 4px solid var(--ink);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: var(--font); color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+
+.logo-race, .logo-night { font-family: var(--font); font-weight: 800; fill: currentColor; letter-spacing: -2px; }
+.logo-race { font-size: 64px; }
+.logo-night { font-size: 104px; letter-spacing: -4px; }
+.logo-horse { fill: currentColor; }
+.cloth-num { font-family: var(--font); font-weight: 800; }
+.cloth { display: block; flex: none; }
+.mono { font-family: var(--mono); }

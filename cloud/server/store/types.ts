@@ -1,0 +1,33 @@
+import type { Bet, Config, Meta, Race } from '../../shared/types.ts';
+import type { DB } from '../engine.ts';
+
+/** Persistence. The server keeps the whole night in memory and writes through. */
+export interface Store {
+  load(): Promise<DB>;
+  saveConfig(c: Config): Promise<void>;
+  saveMeta(m: Meta): Promise<void>;
+  saveRace(r: Race): Promise<void>;
+  deleteRace(id: string): Promise<void>;
+  saveBet(b: Bet): Promise<void>;
+  deleteAllBets(): Promise<void>;
+}
+
+export interface UploadTarget {
+  uploadUrl: string;
+  method: 'PUT';
+  headers: Record<string, string>;
+  objectPath: string;
+}
+
+/** Where race videos live. */
+export interface VideoStore {
+  createUpload(raceId: string, fileName: string, contentType: string, authHeader: string): Promise<UploadTarget>;
+  /** A URL the TV can stream from (signed, cached). */
+  playbackUrl(objectPath: string): Promise<string>;
+  remove(objectPath: string): Promise<void>;
+}
+
+export function safeName(fileName: string): string {
+  const base = fileName.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+  return base.slice(-80) || 'video.mp4';
+}

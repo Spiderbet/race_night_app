@@ -1,21 +1,83 @@
-# race_night_app
+# Race Night
 
-A new Flutter project for Race Night App.
+A charity race night kit with three parts that stay in sync:
 
-https://github.com/Spiderbet/race_night_app/assets/16827715/d117d4d8-5306-42a3-85e4-3671e81559eb
+| Part | Where | What it does |
+|------|-------|--------------|
+| **POS app** (Flutter, repo root `lib/`) | Handheld Android POS with a Senraise printer | Sells £1 cash tickets, prints them, and steps the night along |
+| **TV display** (`/display`) | Any browser, full screen on the TV | Shows the runners, reveals the payouts, plays the race video, shows the result |
+| **Admin** (`/admin`) | Laptop or phone | Sets up races, runners, videos and results; controls the night; shows the money |
 
-## Getting Started
+The display and admin are served by one small Node service (`cloud/`) on Cloud Run. It scales to zero
+when idle and keeps its state in Firestore and its videos in Cloud Storage.
 
-This project is a starting point for a Flutter application.
+## How the money works
 
-A few resources to get you started if this is your first Flutter project:
+* Every ticket is £1 (you can change this in Settings until the first ticket is sold).
+* **Pool** = this race's ticket money − charity cut (0% by default; set it in Settings) + any rollover.
+* When betting closes, the TV shows what each runner pays per ticket if it wins:
+  `pool ÷ tickets on that runner`, **rounded down to whole pounds** (configurable) to make change easy.
+* **If nobody backed the winner**, the whole pool rolls into the next race.
+* **On the final race**, if nobody backed the winner, the pool goes to the 2nd-placed runner, then 3rd, and so on,
+  down the finishing order to the first runner that has tickets.
+* Rounding leftovers roll into the next race, so nothing goes missing. The admin Live tab shows exactly what to pay out.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## Running the night
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+1. **Before the night**, open `/admin`, go to **Races**, and for each race:
+   name it, name the 8 runners (or tap *Festive names*), upload the MP4, and tap the runners
+   in the order they finish in the video. Enter every place, because the final race may need it.
+2. **Settings**: pick the *Christmas* theme, check the title and charity %.
+3. **TV**: open `/display` on the TV's browser and click (or press OK) once. That starts it full screen
+   with sound. After that there are no on-screen controls. For a laptop plugged into the TV, kiosk mode skips the click:
+   `google-chrome --kiosk --autoplay-policy=no-user-gesture-required "https://…/display?autostart"`
+4. **POS**: open *Race Night POS*, enter the server URL and the admin password.
+5. Then repeat for each race. Use the big button on the POS or in admin; both stay in sync:
+   * **Start race night / Next race**: the TV shows the runners and the live pool, and betting is open.
+   * Sell tickets: tap a runner, take £1 per ticket, and the ticket prints. *Void* undoes a mistake while betting is still open.
+   * **Close betting & reveal**: the TV flips each runner to show what it pays.
+   * **Start the race**: the video plays on the TV. When it ends, the result appears by itself.
+   * Pay the winners on presentation of their ticket. The amount per ticket is on the TV and on the admin Live tab.
+6. After the last race the TV shows the night summary. **Undo step** fixes a mis-tap at any point.
 
+## Deploying (Google Cloud project `race-night-app`)
 
+```bash
+cd cloud && ./deploy/deploy.sh
+```
 
+The script is safe to re-run. It enables the APIs, creates the service accounts, the
+`race-night-app-race-videos` bucket and the secrets, then builds and deploys the `race-night`
+Cloud Run service in `europe-west2`, with min 0 and max 1 instance. It prints the URLs.
+
+* The admin password is stored in Secret Manager:
+  `gcloud secrets versions access latest --secret=rn-admin-password --project race-night-app`
+* To set your own password, run `ADMIN_PASSWORD='your password' ./deploy/deploy.sh` (this logs out existing sessions).
+* State lives in the existing `(default)` Firestore database, in `rn_*` collections. It doesn't touch the
+  Firebase/Terraform resources that were already in the project.
+* The service runs a single instance on purpose: the TV's live updates are pushed from memory.
+  One instance easily handles a race night.
+
+## POS app (Flutter)
+
+```bash
+flutter pub get
+flutter build apk --release     # build/app/outputs/flutter-apk/app-release.apk
+```
+
+Sideload the APK onto the POS. On devices without the Senraise printer service, the app still sells tickets
+and shows a one-time "printer not available" warning. It talks to the same API as the admin (see
+[`docs/API.md`](docs/API.md)).
+
+## Local development
+
+```bash
+cd cloud
+npm install
+npm run dev            # API on :8080 (local JSON + disk storage, password "racenight"), web on :5173
+node scripts/seed.ts   # optional: add 4 demo Christmas races (pass a path to an MP4 to attach videos)
+npm test               # payout engine + API tests
+npm run typecheck
+```
+
+The Flutter app has `flutter analyze` and `flutter test`.
