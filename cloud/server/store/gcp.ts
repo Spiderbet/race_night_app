@@ -73,6 +73,11 @@ export class GcsVideoStore implements VideoStore {
     return url;
   }
 
+  async exists(objectPath: string) {
+    const [ok] = await this.storage.bucket(this.bucket).file(objectPath).exists();
+    return ok;
+  }
+
   async remove(objectPath: string) {
     this.cache.delete(objectPath);
     await this.storage.bucket(this.bucket).file(objectPath).delete({ ignoreNotFound: true });

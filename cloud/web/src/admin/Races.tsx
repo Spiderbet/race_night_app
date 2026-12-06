@@ -4,13 +4,14 @@ import { RUNNERS_PER_RACE } from '../../../shared/types.ts';
 import { api, token } from '../shared/api.ts';
 import { festiveNames } from '../shared/phases.ts';
 import { SaddleCloth } from '../shared/SaddleCloth.tsx';
+import { Presets } from './Presets.tsx';
 import { toast } from './toast.tsx';
 
 const PLACE = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 const blankRunners = () => Array.from({ length: RUNNERS_PER_RACE }, (_, i) => ({ number: i + 1, name: '' }));
 
 export function Races({ ov, refresh }: { ov: Overview; refresh: () => Promise<void> }) {
-  const [selected, setSelected] = useState<string | null>(ov.races[0]?.id ?? null);
+  const [selected, setSelected] = useState<string | null>(ov.races[0]?.id ?? 'presets');
   const race = ov.races.find((r) => r.id === selected) ?? null;
 
   const add = async () => {
@@ -54,8 +55,10 @@ export function Races({ ov, refresh }: { ov: Overview; refresh: () => Promise<vo
           </div>
         ))}
         <button className="btn btn-hot add-race" onClick={add}>+ Add race</button>
+        <button className={`btn add-race ${selected === 'presets' ? 'on' : ''}`} onClick={() => setSelected('presets')}>★ Pre-made races</button>
       </aside>
-      {race ? <RaceEditor key={race.id} race={race} refresh={refresh} onDeleted={() => setSelected(null)} />
+      {selected === 'presets' ? <Presets ov={ov} refresh={refresh} onLoaded={() => undefined} />
+        : race ? <RaceEditor key={race.id} race={race} refresh={refresh} onDeleted={() => setSelected(null)} />
         : <section className="panel empty">Add your first race. You can name the runners, upload the race video and set the result.</section>}
     </div>
   );

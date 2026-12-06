@@ -1,4 +1,5 @@
 // Local development store: one JSON file + a folder of uploaded videos.
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Bet, Config, Meta, Race } from '../../shared/types.ts';
@@ -78,4 +79,5 @@ export class LocalVideoStore implements VideoStore {
 
   async playbackUrl(objectPath: string) { return `/media/${objectPath}`; }
   async remove(objectPath: string) { await rm(this.filePath(objectPath), { force: true }); }
+  async exists(objectPath: string) { return existsSync(this.filePath(objectPath)); }
 }

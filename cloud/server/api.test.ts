@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdtemp } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -53,4 +54,43 @@ test('API: login, setup, sell, run a race, persist', async () => {
   assert.equal(again.db.bets.length, 6);
   assert.equal(again.db.meta.phase, 'result');
   again.close();
+});
+
+test('API: pre-made races load with runners, result and the shared library video', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'rn-'));
+  await mkdir(path.join(dir, 'library'), { recursive: true });
+  await writeFile(path.join(dir, 'library', 'Race 03 - The Great British Moan Derby.mp4'), 'x');
+  const { app, close } = await createApp({ store: new FileStore(dir), videos: new LocalVideoStore(dir), password: 'pw', secret: 's' });
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
+  let token = '';
+  const call = async (method: string, p: string, body?: unknown) => {
+    const r = await fetch(base + p, {
+      method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return { status: r.status, json: await r.json() };
+  };
+  try {
+    token = (await call('POST', '/auth/login', { password: 'pw' })).json.token;
+    const list = (await call('GET', '/admin/presets')).json;
+    assert.equal(list.length, 12);
+    assert.deepEqual(list.filter((p: { videoReady: boolean }) => p.videoReady).map((p: { key: string }) => p.key), ['03']);
+    const r3 = await call('POST', '/admin/presets/03', { durationSec: 61.5 });
+    assert.equal(r3.status, 201);
+    assert.equal(r3.json.runners[7].name, 'Sorry Mate');
+    assert.deepEqual(r3.json.result, [8, 7, 6, 5]);
+    assert.equal(r3.json.video.objectPath, 'library/Race 03 - The Great British Moan Derby.mp4');
+    assert.equal(r3.json.video.durationSec, 61.5);
+    assert.equal((await call('POST', '/admin/presets/03')).status, 409); // already loaded
+    const r1 = (await call('POST', '/admin/presets/01')).json;
+    assert.equal(r1.video, null);
+    assert.equal(r1.order, 2);
+    // Deleting a race never deletes the shared library video.
+    await call('DELETE', `/admin/races/${r3.json.id}`);
+    assert.ok(existsSync(path.join(dir, 'library', 'Race 03 - The Great British Moan Derby.mp4')));
+  } finally {
+    server.close();
+    close();
+  }
 });

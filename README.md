@@ -27,6 +27,12 @@ when idle and keeps its state in Firestore and its videos in Cloud Storage.
 1. **Before the night**, open `/admin`, go to **Races**, and for each race:
    name it, name the 8 runners (or tap *Festive names*), upload the MP4, and tap the runners
    in the order they finish in the video. Enter every place, because the final race may need it.
+   **Pre-made races**: on the Races tab, tap **★ Pre-made races** to load any of the 12 prepared races
+   (or *Load all in order*). Each comes with its runners, its 1st–4th finishing order and its commentary video.
+   Upload the videos to the bucket's `library/` folder with their exact file names, e.g.
+   `gcloud storage cp "Race 01 - The Jingle Bell Stakes.mp4" gs://race-night-app-race-videos/library/`.
+   If a race was loaded before its video arrived, tap *Attach video* next to it. The list lives in
+   `cloud/shared/presets.ts`.
 2. **Settings**: pick the *Christmas* theme, check the title and charity %.
 3. **TV**: open `/display` on the TV's browser and click (or press OK) once. That starts it full screen
    with sound. After that there are no on-screen controls. For a laptop plugged into the TV, kiosk mode skips the click:

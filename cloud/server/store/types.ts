@@ -25,6 +25,8 @@ export interface VideoStore {
   /** A URL the TV can stream from (signed, cached). */
   playbackUrl(objectPath: string): Promise<string>;
   remove(objectPath: string): Promise<void>;
+  /** Whether an object exists (used for the pre-made race library). */
+  exists(objectPath: string): Promise<boolean>;
 }
 
 export function safeName(fileName: string): string {

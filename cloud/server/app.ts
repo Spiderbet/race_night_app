@@ -6,6 +6,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { AdminRace, Bet, DisplayState, Overview, Phase, Race } from '../shared/types.ts';
 import { PHASES } from '../shared/types.ts';
+import { LIBRARY_PREFIX, PRESETS, type PresetInfo } from '../shared/presets.ts';
 import { Auth } from './auth.ts';
 import {
   advance, autoAdvance, back, currentRace, displayState, RuleError, sortedRaces, unitsFor,
@@ -48,6 +49,10 @@ export async function createApp(opts: AppOptions) {
   async function videoUrlFor(race: Race | null): Promise<string | null> {
     if (!race?.video) return null;
     try { return await videos.playbackUrl(race.video.objectPath); } catch (e) { console.error('video url', e); return null; }
+  }
+  /** Uploaded videos belong to their race; library videos are shared and never deleted. */
+  async function removeOwnVideo(objectPath: string) {
+    if (objectPath.startsWith('videos/')) await videos.remove(objectPath);
   }
   async function state(): Promise<DisplayState> {
     return displayState(db, now(), await videoUrlFor(currentRace(db)));
@@ -260,6 +265,47 @@ export async function createApp(opts: AppOptions) {
     res.status(201).json(await adminRace(race));
   }));
 
+  // ---- pre-made races (shared/presets.ts, videos in the library/ folder) ----------------
+  api.get('/admin/presets', wrap(async (_req, res) => {
+    const out: PresetInfo[] = await Promise.all(PRESETS.map(async (p) => {
+      const objectPath = LIBRARY_PREFIX + p.fileName;
+      const videoReady = await videos.exists(objectPath).catch(() => false);
+      return {
+        key: p.key, name: p.name, theme: p.theme, fileName: p.fileName, videoReady,
+        videoUrl: videoReady ? await videos.playbackUrl(objectPath).catch(() => null) : null,
+        loaded: db.races.some((r) => r.name === p.name),
+      };
+    }));
+    res.json(out);
+  }));
+
+  api.post('/admin/presets/:key', wrap(async (req, res) => {
+    const p = PRESETS.find((x) => x.key === String(req.params.key));
+    if (!p) throw new RuleError('No such pre-made race.', 404);
+    const objectPath = LIBRARY_PREFIX + p.fileName;
+    const videoReady = await videos.exists(objectPath).catch(() => false);
+    const race = await mutate(async () => {
+      if (db.races.some((r) => r.name === p.name)) throw new RuleError(`"${p.name}" is already in the race list.`);
+      const r: Race = {
+        id: id(),
+        order: db.races.reduce((m, x) => Math.max(m, x.order), 0) + 1,
+        name: p.name,
+        runners: validateRunners(p.runners.map((name) => ({ name }))),
+        video: videoReady
+          ? { objectPath, fileName: p.fileName, durationSec: Math.max(0, Number(req.body?.durationSec) || 0) }
+          : null,
+        result: validateResult(p.result),
+        status: 'pending',
+        doneAt: null,
+        settlement: null,
+      };
+      db.races.push(r);
+      await store.saveRace(r);
+      return r;
+    });
+    res.status(201).json(await adminRace(race));
+  }));
+
   api.put('/admin/races/:id', wrap(async (req, res) => {
     const race = await mutate(async () => {
       const r = findRace(String(req.params.id));
@@ -285,7 +331,7 @@ export async function createApp(opts: AppOptions) {
       db.races = db.races.filter((x) => x.id !== r.id);
       sortedRaces(db).forEach((x, i) => { x.order = i + 1; });
       await Promise.all([store.deleteRace(r.id), ...db.races.map((x) => store.saveRace(x))]);
-      if (r.video) await videos.remove(r.video.objectPath).catch(() => undefined);
+      if (r.video) await removeOwnVideo(r.video.objectPath).catch(() => undefined);
     });
     res.json({ ok: true });
   }));
@@ -313,7 +359,8 @@ export async function createApp(opts: AppOptions) {
     const race = await mutate(async () => {
       const r = findRace(String(req.params.id));
       const objectPath = String(req.body?.objectPath ?? '');
-      if (!objectPath.startsWith(`videos/${r.id}/`)) throw new RuleError('Bad video path.', 400);
+      const library = PRESETS.some((p) => LIBRARY_PREFIX + p.fileName === objectPath);
+      if (!library && !objectPath.startsWith(`videos/${r.id}/`)) throw new RuleError('Bad video path.', 400);
       const old = r.video;
       r.video = {
         objectPath,
@@ -321,7 +368,7 @@ export async function createApp(opts: AppOptions) {
         durationSec: Math.max(0, Number(req.body?.durationSec) || 0),
       };
       await store.saveRace(r);
-      if (old && old.objectPath !== objectPath) await videos.remove(old.objectPath).catch(() => undefined);
+      if (old && old.objectPath !== objectPath) await removeOwnVideo(old.objectPath).catch(() => undefined);
       return r;
     });
     res.json(await adminRace(race));
@@ -330,7 +377,7 @@ export async function createApp(opts: AppOptions) {
   api.delete('/admin/races/:id/video', wrap(async (req, res) => {
     const race = await mutate(async () => {
       const r = findRace(String(req.params.id));
-      if (r.video) await videos.remove(r.video.objectPath).catch(() => undefined);
+      if (r.video) await removeOwnVideo(r.video.objectPath).catch(() => undefined);
       r.video = null;
       await store.saveRace(r);
       return r;

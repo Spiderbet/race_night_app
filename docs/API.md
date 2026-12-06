@@ -119,3 +119,11 @@ Admin-only setup (also token protected):
 | 6 | Black & white vertical stripes | Red `#E10600` |
 | 7 | Leaf green `#1E9E3A` | Red `#E10600` |
 | 8 | Yellow `#FFD400` / black halved (left yellow, right black) | White with black outline, centred |
+
+## Pre-made races
+
+* `GET /api/admin/presets` lists the 12 races in `cloud/shared/presets.ts`: `{ key, name, theme, fileName, videoReady, videoUrl, loaded }`.
+* `POST /api/admin/presets/:key` with `{ durationSec? }` adds that race with its runners, result and video
+  `library/<fileName>` (if uploaded). Returns 409 if a race with that name already exists.
+* `PUT /api/admin/races/:id/video` also accepts a library `objectPath`. Library videos are shared and are never deleted
+  when a race is deleted or its video is replaced.

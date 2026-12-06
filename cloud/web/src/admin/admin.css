@@ -170,3 +170,21 @@ h3 { font-size: 22px; font-weight: 800; display: flex; align-items: baseline; ga
   .rail li { font-size: 10px; padding: 6px 2px; }
   .control-now h2 { font-size: 30px; }
 }
+
+/* Pre-made races */
+.presets-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 14px; }
+.presets-head h2 { margin: 0 0 4px; }
+.preset-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+.preset-list li { display: flex; align-items: center; gap: 12px; border: 3px solid var(--ink); padding: 10px 12px; background: #fff; }
+.preset-list li.loaded { background: var(--paper, #FFF8EC); }
+.preset-num { font-size: 22px; font-weight: 800; min-width: 30px; }
+.preset-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.preset-body strong { line-height: 1.15; }
+.preset-body .chip { margin-left: 0; }
+.chip.theme-christmas { background: #0B8A3E; color: #fff; }
+.chip.theme-innuendo { background: #FF3DA5; color: #fff; }
+.chip.theme-uk { background: #1E4FD8; color: #fff; }
+.add-race.on { background: var(--sun); }
+.presets-head .btn { white-space: nowrap; flex: none; }
+.presets-head .help { margin: 0; }
+.preset-list + .help { margin: 18px 0 0; }
