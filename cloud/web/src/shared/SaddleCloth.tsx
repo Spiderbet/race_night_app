@@ -11,13 +11,12 @@ const CLOTHS: Record<number, Cloth> = {
   5: { bg: '#FF7A00', fg: '#111' },
   6: { bg: 'stripes', fg: RED, stroke: '#fff' },
   7: { bg: '#1E9E3A', fg: RED, stroke: '#fff' },
-  8: { bg: 'halved', fg: '#fff' },
+  8: { bg: 'halved', fg: '#fff', stroke: '#111' },
 };
 
 export function SaddleCloth({ n, size = 96, className }: { n: number; size?: number; className?: string }) {
   const clip = useId();
   const c = CLOTHS[n] ?? CLOTHS[4];
-  const tx = n === 8 ? 75 : 50;
   return (
     <svg className={`cloth ${className ?? ''}`} width={size} height={size} viewBox="0 0 100 100" aria-label={`Trap ${n}`}>
       <defs>
@@ -39,9 +38,9 @@ export function SaddleCloth({ n, size = 96, className }: { n: number; size?: num
         )}
       </g>
       <text
-        x={tx} y="52" textAnchor="middle" dominantBaseline="central"
-        fontSize={n === 8 ? 54 : 70} fill={c.fg}
-        stroke={c.stroke} strokeWidth={c.stroke ? 5 : 0} paintOrder="stroke" strokeLinejoin="round"
+        x={50} y="52" textAnchor="middle" dominantBaseline="central"
+        fontSize={70} fill={c.fg}
+        stroke={c.stroke} strokeWidth={c.stroke ? (n === 8 ? 8 : 5) : 0} paintOrder="stroke" strokeLinejoin="round"
         className="cloth-num"
       >{n}</text>
       <rect x="3" y="3" width="94" height="94" rx="10" fill="none" stroke="#111" strokeWidth="6" />

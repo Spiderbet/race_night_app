@@ -69,7 +69,7 @@ echo "==> Building and deploying Cloud Run service (scales to zero)"
 g run deploy "$SERVICE" --source . --region "$REGION" \
   --service-account "$SA" \
   --build-service-account "projects/$PROJECT/serviceAccounts/$BUILD_SA" \
-  --allow-unauthenticated \
+  --allow-unauthenticated --no-invoker-iam-check \
   --min-instances 0 --max-instances 1 \
   --concurrency 250 --cpu 1 --memory 512Mi --timeout 3600 \
   --set-env-vars "VIDEO_BUCKET=$BUCKET,FIRESTORE_PREFIX=rn_" \

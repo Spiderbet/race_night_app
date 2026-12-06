@@ -87,7 +87,7 @@ export async function createApp(opts: AppOptions) {
     res.status(401).json({ error: 'Please log in again.' });
   }
 
-  app.get('/healthz', (_req, res) => { res.json({ ok: true }); });
+  app.get('/api/health', (_req, res) => { res.json({ ok: true }); });
 
   app.post('/api/auth/login', (req, res) => {
     if (!auth.check(req.body?.password)) {

@@ -118,4 +118,4 @@ Admin-only setup (also token protected):
 | 5 | Orange `#FF7A00` | Black |
 | 6 | Black & white vertical stripes | Red `#E10600` |
 | 7 | Leaf green `#1E9E3A` | Red `#E10600` |
-| 8 | Yellow `#FFD400` / black halved (left yellow, right black) | White, on the black half |
+| 8 | Yellow `#FFD400` / black halved (left yellow, right black) | White with black outline, centred |

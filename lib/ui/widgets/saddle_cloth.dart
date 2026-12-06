@@ -132,7 +132,6 @@ class SaddleClothPainter extends CustomPainter {
             fill..color = SaddleSpec.yellow);
         canvas.drawRect(Rect.fromLTWH(half, 0, size.width - half, size.height),
             fill..color = SaddleSpec.black);
-        numeralArea = Rect.fromLTWH(half, 0, size.width - half, size.height);
     }
 
     _paintNumeral(canvas, numeralArea, size);
@@ -156,8 +155,8 @@ class SaddleClothPainter extends CustomPainter {
       height: 1.0,
     );
 
-    // On stripes a thin ink outline keeps the red numeral legible.
-    if (spec.pattern == SaddlePattern.verticalStripes) {
+    // An outline keeps the numeral legible across stripes / both halves.
+    if (spec.pattern != SaddlePattern.solid) {
       final outline = TextPainter(
         text: TextSpan(
           text: text,
@@ -166,7 +165,9 @@ class SaddleClothPainter extends CustomPainter {
               ..style = PaintingStyle.stroke
               ..strokeWidth = (fontSize * 0.08).clamp(1.0, 8.0)
               ..strokeJoin = StrokeJoin.round
-              ..color = SaddleSpec.white,
+              ..color = spec.pattern == SaddlePattern.halvedYellowBlack
+                  ? SaddleSpec.black
+                  : SaddleSpec.white,
           ),
         ),
         textDirection: TextDirection.ltr,
