@@ -22,23 +22,23 @@ enum Phase {
 
   /// Short uppercase label for the phase badge.
   String get label => switch (this) {
-        Phase.welcome => 'WELCOME',
-        Phase.betting => 'BETTING OPEN',
-        Phase.closed => 'BETTING CLOSED',
-        Phase.racing => 'RACING',
-        Phase.result => 'RESULT',
-        Phase.finale => 'FINALE',
-      };
+    Phase.welcome => 'WELCOME',
+    Phase.betting => 'BETTING OPEN',
+    Phase.closed => 'BETTING CLOSED',
+    Phase.racing => 'RACING',
+    Phase.result => 'RESULT',
+    Phase.finale => 'FINALE',
+  };
 
   /// Label for the big "next step" control button.
   String get nextStepLabel => switch (this) {
-        Phase.welcome => 'Start race night',
-        Phase.betting => 'Close betting & reveal',
-        Phase.closed => 'Start race',
-        Phase.racing => 'Show result',
-        Phase.result => 'Next race',
-        Phase.finale => 'Night complete',
-      };
+    Phase.welcome => 'Start race night',
+    Phase.betting => 'Close betting & reveal',
+    Phase.closed => 'Start race',
+    Phase.racing => 'Show result',
+    Phase.result => 'Next race',
+    Phase.finale => 'Night complete',
+  };
 
   bool get canAdvance => this != Phase.finale;
 
@@ -50,7 +50,8 @@ enum Phase {
 int _int(Object? v, [int fallback = 0]) {
   if (v is int) return v;
   if (v is num) return v.toInt();
-  if (v is String) return int.tryParse(v) ?? num.tryParse(v)?.toInt() ?? fallback;
+  if (v is String)
+    return int.tryParse(v) ?? num.tryParse(v)?.toInt() ?? fallback;
   return fallback;
 }
 
@@ -422,7 +423,9 @@ class AdminOverview {
     final state = DisplayState.fromJson(j['state']);
     final rawId = j['currentRaceId'];
     return AdminOverview(
-      config: j['config'] is Map ? NightConfig.fromJson(j['config']) : state.night,
+      config: j['config'] is Map
+          ? NightConfig.fromJson(j['config'])
+          : state.night,
       phase: j.containsKey('phase') ? Phase.parse(j['phase']) : state.phase,
       currentRaceId: rawId == null ? state.race?.id : _str(rawId),
       races: _list(j['races']).map(AdminRace.fromJson).toList(),
@@ -493,8 +496,10 @@ class PlaceBetResult {
       raceId: _str(race['id'], tickets.isEmpty ? '' : tickets.first.raceId),
       raceOrder: _int(race['order'], 0),
       raceName: _str(race['name']),
-      runnerNumber:
-          _int(runner['number'], tickets.isEmpty ? 0 : tickets.first.runner),
+      runnerNumber: _int(
+        runner['number'],
+        tickets.isEmpty ? 0 : tickets.first.runner,
+      ),
       runnerName: _str(runner['name']),
     );
   }

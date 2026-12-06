@@ -31,7 +31,7 @@ when idle and keeps its state in Firestore and its videos in Cloud Storage.
 3. **TV**: open `/display` on the TV's browser and click (or press OK) once. That starts it full screen
    with sound. After that there are no on-screen controls. For a laptop plugged into the TV, kiosk mode skips the click:
    `google-chrome --kiosk --autoplay-policy=no-user-gesture-required "https://…/display?autostart"`
-4. **POS**: open *Race Night POS*, enter the server URL and the admin password.
+4. **POS**: open *Race Night POS* and enter the admin password. The server address is pre-filled with the Cloud Run URL (build with `--dart-define=SERVER_URL=https://…` to point elsewhere).
 5. Then repeat for each race. Use the big button on the POS or in admin; both stay in sync:
    * **Start race night / Next race**: the TV shows the runners and the live pool, and betting is open.
    * Sell tickets: tap a runner, take £1 per ticket, and the ticket prints. *Void* undoes a mistake while betting is still open.

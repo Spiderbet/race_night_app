@@ -66,7 +66,8 @@ class _TicketsScreenState extends State<TicketsScreen> {
     final ok = await confirmDialog(
       context,
       title: 'Void ticket ${bet.ticketNo}?',
-      message: '#${bet.runner} ${race.runnerName(bet.runner)}. '
+      message:
+          '#${bet.runner} ${race.runnerName(bet.runner)}. '
           'Take the printed ticket back and refund the cash.',
       confirmLabel: 'VOID',
     );
@@ -101,7 +102,9 @@ class _TicketsScreenState extends State<TicketsScreen> {
       ),
     ], remember: false);
     if (mounted) {
-      _snack(ok ? 'Reprinted ticket ${bet.ticketNo}.' : 'Printer not available.');
+      _snack(
+        ok ? 'Reprinted ticket ${bet.ticketNo}.' : 'Printer not available.',
+      );
     }
   }
 
@@ -121,7 +124,9 @@ class _TicketsScreenState extends State<TicketsScreen> {
         final canVoid = sameRace && ov!.phase == Phase.betting;
         return Scaffold(
           appBar: AppBar(
-            title: Text(race == null ? 'Tickets' : 'Race ${race.order} tickets'),
+            title: Text(
+              race == null ? 'Tickets' : 'Race ${race.order} tickets',
+            ),
             actions: [
               IconButton(
                 tooltip: 'Refresh',
@@ -135,18 +140,21 @@ class _TicketsScreenState extends State<TicketsScreen> {
               Container(
                 width: double.infinity,
                 color: canVoid ? RN.green : RN.yellow,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 child: Text(
                   !sameRace
                       ? 'The race has changed. Go back for the current race.'
                       : canVoid
-                          ? 'Betting is open: tickets can be voided.'
-                          : 'Betting closed: tickets can no longer be voided.',
+                      ? 'Betting is open: tickets can be voided.'
+                      : 'Betting closed: tickets can no longer be voided.',
                   style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 15,
-                      color: canVoid ? RN.white : RN.ink),
+                    fontWeight: FontWeight.w900,
+                    fontSize: 15,
+                    color: canVoid ? RN.white : RN.ink,
+                  ),
                 ),
               ),
               Expanded(child: _list(race, canVoid)),
@@ -162,9 +170,11 @@ class _TicketsScreenState extends State<TicketsScreen> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(_error!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          child: Text(
+            _error!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          ),
         ),
       );
     }
@@ -174,8 +184,11 @@ class _TicketsScreenState extends State<TicketsScreen> {
     }
     if (bets.isEmpty) {
       return const Center(
-          child: Text('No tickets sold yet.',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)));
+        child: Text(
+          'No tickets sold yet.',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+        ),
+      );
     }
     final time = DateFormat('HH:mm:ss');
     return RefreshIndicator(
@@ -188,8 +201,10 @@ class _TicketsScreenState extends State<TicketsScreen> {
           final b = bets[i];
           final strike = b.voided ? TextDecoration.lineThrough : null;
           return Container(
-            decoration: RN.block(b.voided ? RN.paper : RN.white,
-                shadow: !b.voided),
+            decoration: RN.block(
+              b.voided ? RN.paper : RN.white,
+              shadow: !b.voided,
+            ),
             padding: const EdgeInsets.all(8),
             child: Row(
               children: [
@@ -199,20 +214,25 @@ class _TicketsScreenState extends State<TicketsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('#${b.runner} ${race.runnerName(b.runner)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              decoration: strike)),
                       Text(
-                          'Ticket ${b.ticketNo} · ${time.format(b.createdAt)}'
-                          '${b.voided ? ' · VOID' : ''}',
-                          style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: b.voided ? RN.red : RN.ink)),
+                        '#${b.runner} ${race.runnerName(b.runner)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          decoration: strike,
+                        ),
+                      ),
+                      Text(
+                        'Ticket ${b.ticketNo} · ${time.format(b.createdAt)}'
+                        '${b.voided ? ' · VOID' : ''}',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: b.voided ? RN.red : RN.ink,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -227,8 +247,9 @@ class _TicketsScreenState extends State<TicketsScreen> {
                     color: RN.red,
                     minHeight: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    onPressed:
-                        _voiding.contains(b.id) ? null : () => _void(b, race),
+                    onPressed: _voiding.contains(b.id)
+                        ? null
+                        : () => _void(b, race),
                     child: const Text('VOID', style: TextStyle(fontSize: 15)),
                   ),
               ],

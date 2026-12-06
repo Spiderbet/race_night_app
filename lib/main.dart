@@ -61,15 +61,13 @@ class _RaceNightAppState extends State<RaceNightApp> {
         builder: (context, _) {
           if (c.loading) {
             return const Scaffold(
-                body: Center(child: CircularProgressIndicator()));
+              body: Center(child: CircularProgressIndicator()),
+            );
           }
           if (!c.isLoggedIn) {
             return SetupScreen(controller: c);
           }
-          return SellScreen(
-            key: ValueKey(c.session.token),
-            controller: c,
-          );
+          return SellScreen(key: ValueKey(c.session.token), controller: c);
         },
       ),
     );

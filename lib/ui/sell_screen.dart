@@ -143,18 +143,25 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
       if (!mounted) return;
       setState(() => _qty = 1);
 
-      final tickets = TicketData.fromSale(sale,
-          fallbackRaceName: race.name,
-          fallbackRunnerName: runner.name,
-          fallbackRaceOrder: race.order);
-      _showSaleSnack(sale, tickets.isEmpty ? runner.name : tickets.first.runnerName);
+      final tickets = TicketData.fromSale(
+        sale,
+        fallbackRaceName: race.name,
+        fallbackRunnerName: runner.name,
+        fallbackRaceOrder: race.order,
+      );
+      _showSaleSnack(
+        sale,
+        tickets.isEmpty ? runner.name : tickets.first.runnerName,
+      );
       unawaited(_printTickets(tickets));
       unawaited(_refresh());
     } on ApiException catch (e) {
       if (!mounted || e.isUnauthorized) return;
-      _snack(e.isConflict
-          ? 'Not sold: betting is not open for this race. Refreshing...'
-          : 'Not sold: ${e.message}');
+      _snack(
+        e.isConflict
+            ? 'Not sold: betting is not open for this race. Refreshing...'
+            : 'Not sold: ${e.message}',
+      );
       if (e.isConflict) unawaited(_refresh());
     } finally {
       if (mounted) setState(() => _sellingRunner = null);
@@ -165,7 +172,8 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
     return confirmDialog(
       context,
       title: 'Sale not confirmed',
-      message: 'The server did not answer for $count x #${runner.number} '
+      message:
+          'The server did not answer for $count x #${runner.number} '
           '${runner.name}.\n\nNo ticket has printed. Tap RETRY: the same sale '
           'is re-sent, so it can never be charged twice.',
       confirmLabel: 'RETRY',
@@ -177,12 +185,16 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
     final ok = await _printer.printTickets(tickets);
     if (!ok && mounted && !_printWarned) {
       _printWarned = true;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        backgroundColor: RN.red,
-        content: Text('Printer not available: tickets were sold but not '
-            'printed. Write the ticket numbers down or use Reprint last.'),
-        duration: Duration(seconds: 6),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: RN.red,
+          content: Text(
+            'Printer not available: tickets were sold but not '
+            'printed. Write the ticket numbers down or use Reprint last.',
+          ),
+          duration: Duration(seconds: 6),
+        ),
+      );
     }
   }
 
@@ -190,22 +202,23 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
     final t = sale.tickets;
     if (t.isEmpty) return;
     final nos = t.map((b) => b.ticketNo).toList()..sort();
-    final range =
-        nos.length == 1 ? 'Ticket ${nos.first}' : 'Tickets ${nos.first}-${nos.last}';
+    final range = nos.length == 1
+        ? 'Ticket ${nos.first}'
+        : 'Tickets ${nos.first}-${nos.last}';
     final cash = t.fold<int>(0, (s, b) => s + b.stake);
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(SnackBar(
-      duration: const Duration(seconds: 8),
-      persist: false,
-      content: Text(
+    messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 8),
+        persist: false,
+        content: Text(
           'SOLD ${t.length} x #${sale.runnerNumber} $runnerName  ·  $range  ·  '
-          'take ${formatPence(cash)}'),
-      action: SnackBarAction(
-        label: 'VOID',
-        onPressed: () => _voidSale(t),
+          'take ${formatPence(cash)}',
+        ),
+        action: SnackBarAction(label: 'VOID', onPressed: () => _voidSale(t)),
       ),
-    ));
+    );
   }
 
   Future<void> _voidSale(List<Bet> tickets) async {
@@ -223,10 +236,12 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
       }
     }
     if (!mounted) return;
-    _snack(error == null
-        ? 'Voided $voided ticket${voided == 1 ? '' : 's'}. Tear up the printout and refund.'
-        : 'Voided $voided of ${tickets.length}: $error',
-        color: error == null ? RN.ink : RN.red);
+    _snack(
+      error == null
+          ? 'Voided $voided ticket${voided == 1 ? '' : 's'}. Tear up the printout and refund.'
+          : 'Voided $voided of ${tickets.length}: $error',
+      color: error == null ? RN.ink : RN.red,
+    );
     unawaited(_refresh());
   }
 
@@ -247,7 +262,8 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
       final ok = await confirmDialog(
         context,
         title: 'Close betting?',
-        message: 'Stops ticket sales on every till for '
+        message:
+            'Stops ticket sales on every till for '
             '${race == null ? 'this race' : 'Race ${race.order}'} '
             '(${race?.tickets ?? 0} tickets sold) and reveals the payouts on the TV.',
         confirmLabel: 'CLOSE BETTING',
@@ -264,15 +280,16 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
     final what = switch (phase) {
       Phase.closed => 'Re-open betting for this race.',
       Phase.racing => 'Stop the race and go back to "betting closed".',
-      Phase.result =>
-        'Un-settle this race and go back to racing. The result is hidden again.',
+      Phase.result => 'Un-settle this race and go back to racing. The result is hidden again.',
       _ => '',
     };
-    final ok = await confirmDialog(context,
-        title: 'Undo step?',
-        message: what,
-        confirmLabel: 'UNDO',
-        confirmColor: RN.yellow);
+    final ok = await confirmDialog(
+      context,
+      title: 'Undo step?',
+      message: what,
+      confirmLabel: 'UNDO',
+      confirmColor: RN.yellow,
+    );
     if (!ok) return;
     await _control(() => _api.back(phase));
   }
@@ -284,10 +301,11 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
     } on ApiException catch (e) {
       if (!mounted || e.isUnauthorized) return;
       _snack(
-          e.isConflict
-              ? 'Already changed on another device. Screen refreshed.'
-              : e.message,
-          color: RN.red);
+        e.isConflict
+            ? 'Already changed on another device. Screen refreshed.'
+            : e.message,
+        color: RN.red,
+      );
     } on NetworkException catch (e) {
       if (mounted) _snack(e.toString(), color: RN.red);
     } finally {
@@ -306,14 +324,16 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
           _snack('No race is open yet.');
           return;
         }
-        await Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => TicketsScreen(
-            api: _api,
-            printer: _printer,
-            overview: _overview,
-            onChanged: _refresh,
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => TicketsScreen(
+              api: _api,
+              printer: _printer,
+              overview: _overview,
+              onChanged: _refresh,
+            ),
           ),
-        ));
+        );
       case _MenuAction.reprint:
         if (_printer.lastPrinted.isEmpty) {
           _snack('Nothing printed yet.');
@@ -321,16 +341,20 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
         }
         final ok = await _printer.reprintLast();
         if (mounted) {
-          _snack(ok ? 'Reprinted last sale.' : 'Printer not available.',
-              color: ok ? RN.ink : RN.red);
+          _snack(
+            ok ? 'Reprinted last sale.' : 'Printer not available.',
+            color: ok ? RN.ink : RN.red,
+          );
         }
       case _MenuAction.refresh:
         await _refresh();
       case _MenuAction.signOut:
-        final ok = await confirmDialog(context,
-            title: 'Log out?',
-            message: 'This till will need the admin password again.',
-            confirmLabel: 'LOG OUT');
+        final ok = await confirmDialog(
+          context,
+          title: 'Log out?',
+          message: 'This till will need the admin password again.',
+          confirmLabel: 'LOG OUT',
+        );
         if (ok) await widget.controller.signOut();
     }
   }
@@ -343,7 +367,11 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 52,
-        title: const Text('RACE NIGHT POS'),
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text('RACE NIGHT'),
+        ),
         actions: [
           if (ov != null)
             Padding(
@@ -355,9 +383,13 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
             onSelected: _onMenu,
             itemBuilder: (_) => const [
               PopupMenuItem(
-                  value: _MenuAction.tickets, child: Text('Recent tickets')),
+                value: _MenuAction.tickets,
+                child: Text('Recent tickets'),
+              ),
               PopupMenuItem(
-                  value: _MenuAction.reprint, child: Text('Reprint last')),
+                value: _MenuAction.reprint,
+                child: Text('Reprint last'),
+              ),
               PopupMenuItem(value: _MenuAction.refresh, child: Text('Refresh')),
               PopupMenuItem(value: _MenuAction.signOut, child: Text('Log out')),
             ],
@@ -368,8 +400,7 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
         child: Column(
           children: [
             if (_offline) const _Strip('OFFLINE: retrying...', RN.red),
-            if (!_offline && _loadError != null)
-              _Strip(_loadError!, RN.yellow),
+            if (!_offline && _loadError != null) _Strip(_loadError!, RN.yellow),
             Expanded(
               child: ov == null
                   ? const Center(child: CircularProgressIndicator())
@@ -385,13 +416,17 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
   Widget _body(AdminOverview ov, BoxConstraints c) {
     final landscape = c.maxWidth > c.maxHeight * 1.15;
     final runners = ov.race?.runners ?? const <RunnerState>[];
-    final winner =
-        ov.phase == Phase.result ? ov.race?.settlement?.winner ?? ov.race?.result?.first : null;
+    final winner = ov.phase == Phase.result
+        ? ov.race?.settlement?.winner ?? ov.race?.result?.first
+        : null;
 
     Widget grid(int columns) => runners.isEmpty
         ? const Center(
-            child: Text('Runners appear when a race opens.',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)))
+            child: Text(
+              'Runners appear when a race opens.',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+          )
         : RunnerGrid(
             runners: runners,
             columns: columns,
@@ -446,7 +481,10 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
         padding: pad,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [...top, SizedBox(height: 4 * 76, child: grid(2))],
+          children: [
+            ...top,
+            SizedBox(height: 4 * 76, child: grid(2)),
+          ],
         ),
       );
     }
@@ -454,7 +492,10 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
       padding: pad,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [...top, Expanded(child: grid(2))],
+        children: [
+          ...top,
+          Expanded(child: grid(2)),
+        ],
       ),
     );
   }
@@ -474,7 +515,8 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
           ? 'No races set up yet'
           : 'Up first: Race ${next.order}${next.name.isEmpty ? '' : ' · ${next.name}'}';
     } else {
-      kicker = 'RACE ${race.order}'
+      kicker =
+          'RACE ${race.order}'
           '${s.totalRaces > 0 ? ' OF ${s.totalRaces}' : ''}';
       title = race.name.isEmpty ? 'Race ${race.order}' : race.name;
     }
@@ -484,24 +526,30 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           color: RN.ink,
-          child: Text(kicker,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  color: RN.yellow,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 15,
-                  letterSpacing: 1.5)),
-        ),
-        const SizedBox(height: 4),
-        Text(title,
-            maxLines: 2,
+          child: Text(
+            kicker,
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w900,
-                height: 1.0,
-                letterSpacing: -0.8)),
+              color: RN.yellow,
+              fontWeight: FontWeight.w900,
+              fontSize: 15,
+              letterSpacing: 1.5,
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w900,
+            height: 1.0,
+            letterSpacing: -0.8,
+          ),
+        ),
       ],
     );
   }
@@ -509,29 +557,36 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
   Widget _stats(AdminOverview ov, {bool wrap = false}) {
     final race = ov.race;
     final s = ov.state;
-    final inRace = race != null && ov.phase != Phase.welcome && ov.phase != Phase.finale;
+    final inRace =
+        race != null && ov.phase != Phase.welcome && ov.phase != Phase.finale;
     final items = inRace
         ? [
             StatBlock(label: 'TICKETS', value: '${race.tickets}'),
             StatBlock(label: 'TAKEN', value: formatPence(race.newMoney)),
             StatBlock(
-                label: 'ROLLOVER',
-                value: formatPence(race.carryIn),
-                color: race.carryIn > 0 ? RN.yellow : RN.white),
+              label: 'ROLLOVER',
+              value: formatPence(race.carryIn),
+              color: race.carryIn > 0 ? RN.yellow : RN.white,
+            ),
             StatBlock(
-                label: 'POOL', value: formatPence(race.net), color: RN.red),
+              label: 'POOL',
+              value: formatPence(race.net),
+              color: RN.red,
+            ),
           ]
         : [
             StatBlock(label: 'TICKETS', value: '${s.totals.tickets}'),
             StatBlock(label: 'TAKEN', value: formatPence(s.totals.newMoney)),
             StatBlock(
-                label: 'ROLLOVER',
-                value: formatPence(s.rollover),
-                color: s.rollover > 0 ? RN.yellow : RN.white),
+              label: 'ROLLOVER',
+              value: formatPence(s.rollover),
+              color: s.rollover > 0 ? RN.yellow : RN.white,
+            ),
             StatBlock(
-                label: 'PAID OUT',
-                value: formatPence(s.totals.paidOut),
-                color: RN.red),
+              label: 'PAID OUT',
+              value: formatPence(s.totals.paidOut),
+              color: RN.red,
+            ),
           ];
     if (wrap) {
       return GridView.count(
@@ -578,22 +633,32 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text.rich(
-                  TextSpan(children: [
-                    TextSpan(
+                  TextSpan(
+                    children: [
+                      TextSpan(
                         text: '$_qty',
                         style: const TextStyle(
-                            fontSize: 30, fontWeight: FontWeight.w900)),
-                    TextSpan(
+                          fontSize: 30,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      TextSpan(
                         text: ' TICKET${_qty == 1 ? '' : 'S'}  ',
                         style: const TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w900)),
-                    TextSpan(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      TextSpan(
                         text: 'TAKE ${formatPence(stake * _qty)}',
                         style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
-                            color: RN.red)),
-                  ]),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: RN.red,
+                        ),
+                      ),
+                    ],
+                  ),
                   maxLines: 1,
                 ),
               ),
@@ -631,7 +696,9 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
           return 'Winner #${st.winner} ${race.runnerName(st.winner)}. '
               'No winning tickets: ${formatPence(st.carryOut)} rolls over!';
         }
-        final place = (st.paidPlace ?? 1) > 1 ? ' (paid down to place ${st.paidPlace})' : '';
+        final place = (st.paidPlace ?? 1) > 1
+            ? ' (paid down to place ${st.paidPlace})'
+            : '';
         return 'Winner #${st.winner} ${race.runnerName(st.winner)}. '
             'Pay ${formatPence(st.perTicket)} per ticket on '
             '#$paid$place · ${st.winningTickets} winning ticket'
@@ -639,7 +706,7 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
       case Phase.finale:
         final t = ov.state.totals;
         return 'Night complete. ${t.tickets} tickets, ${formatPence(t.newMoney)} '
-            'taken, ${formatPence(t.charity)} to charity.';
+            'taken${t.charity > 0 ? ', ${formatPence(t.charity)} to charity' : ''}.';
     }
   }
 
@@ -648,7 +715,9 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
     return Container(
       decoration: const BoxDecoration(
         color: RN.paper,
-        border: Border(top: BorderSide(color: RN.ink, width: RN.borderWidth)),
+        border: Border(
+          top: BorderSide(color: RN.ink, width: RN.borderWidth),
+        ),
       ),
       padding: const EdgeInsets.fromLTRB(12, 10, 16, 14),
       child: Row(
@@ -660,18 +729,24 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
               semanticLabel: phase.nextStepLabel,
               onPressed:
                   phase.canAdvance && !_controlBusy && _sellingRunner == null
-                      ? _advance
-                      : null,
+                  ? _advance
+                  : null,
               child: _controlBusy
                   ? const SizedBox(
                       width: 26,
                       height: 26,
                       child: CircularProgressIndicator(
-                          strokeWidth: 4, color: RN.ink))
+                        strokeWidth: 4,
+                        color: RN.ink,
+                      ),
+                    )
                   : FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(phase.nextStepLabel.toUpperCase(),
-                          maxLines: 1, style: const TextStyle(fontSize: 20)),
+                      child: Text(
+                        phase.nextStepLabel.toUpperCase(),
+                        maxLines: 1,
+                        style: const TextStyle(fontSize: 20),
+                      ),
                     ),
             ),
           ),
@@ -698,25 +773,28 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
 }
 
 class _StepButton extends StatelessWidget {
-  const _StepButton(
-      {required this.icon, required this.tooltip, required this.onPressed});
+  const _StepButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: tooltip,
-        child: SizedBox(
-          width: 64,
-          child: ChunkyButton(
-            color: RN.yellow,
-            padding: EdgeInsets.zero,
-            onPressed: onPressed,
-            child: Icon(icon, size: 32),
-          ),
-        ),
-      );
+    message: tooltip,
+    child: SizedBox(
+      width: 64,
+      child: ChunkyButton(
+        color: RN.yellow,
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+        child: Icon(icon, size: 32),
+      ),
+    ),
+  );
 }
 
 class _StatusPanel extends StatelessWidget {
@@ -734,15 +812,23 @@ class _StatusPanel extends StatelessWidget {
       decoration: RN.block(bg, shadow: false),
       child: Row(
         children: [
-          Icon(phase == Phase.result ? Icons.emoji_events : Icons.block,
-              color: fg, size: 28),
+          Icon(
+            phase == Phase.result ? Icons.emoji_events : Icons.block,
+            color: fg,
+            size: 28,
+          ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(message,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    color: fg, fontSize: 16, fontWeight: FontWeight.w800)),
+            child: Text(
+              message,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: fg,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
         ],
       ),
@@ -757,15 +843,18 @@ class _Strip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        color: color,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Text(text,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-                color: RN.onColor(color),
-                fontWeight: FontWeight.w900,
-                fontSize: 15)),
-      );
+    width: double.infinity,
+    color: color,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    child: Text(
+      text,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: RN.onColor(color),
+        fontWeight: FontWeight.w900,
+        fontSize: 15,
+      ),
+    ),
+  );
 }

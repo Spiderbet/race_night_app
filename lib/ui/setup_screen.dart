@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../config.dart';
+
 import '../api/api_client.dart';
 import '../app_controller.dart';
 import '../theme.dart';
@@ -17,8 +19,11 @@ class SetupScreen extends StatefulWidget {
 }
 
 class _SetupScreenState extends State<SetupScreen> {
-  late final TextEditingController _url =
-      TextEditingController(text: widget.controller.session.baseUrl);
+  late final TextEditingController _url = TextEditingController(
+    text: widget.controller.session.baseUrl.isNotEmpty
+        ? widget.controller.session.baseUrl
+        : defaultServerUrl,
+  );
   final _password = TextEditingController();
   bool _busy = false;
   bool _obscure = true;
@@ -35,7 +40,9 @@ class _SetupScreenState extends State<SetupScreen> {
     final url = _url.text.trim();
     final password = _password.text;
     if (url.isEmpty) {
-      setState(() => _error = 'Enter the server address, e.g. https://xyz.run.app');
+      setState(
+        () => _error = 'Enter the server address, e.g. https://xyz.run.app',
+      );
       return;
     }
     if (Uri.tryParse(normalizeBaseUrl(url))?.host.isEmpty ?? true) {
@@ -55,11 +62,13 @@ class _SetupScreenState extends State<SetupScreen> {
       await widget.controller.login(url, password);
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.isUnauthorized
-          ? 'Wrong password.'
-          : e.statusCode == 404
-              ? 'No Race Night server at that address (404).'
-              : e.message);
+      setState(
+        () => _error = e.isUnauthorized
+            ? 'Wrong password.'
+            : e.statusCode == 404
+            ? 'No Race Night server at that address (404).'
+            : e.message,
+      );
     } on NetworkException catch (e) {
       if (!mounted) return;
       setState(() => _error = e.toString());
@@ -89,16 +98,22 @@ class _SetupScreenState extends State<SetupScreen> {
                   Container(
                     decoration: RN.block(RN.white),
                     padding: const EdgeInsets.all(12),
-                    child: Image.asset('images/img.png',
-                        height: 110, fit: BoxFit.contain),
+                    child: Image.asset(
+                      'images/img.png',
+                      height: 110,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                   const SizedBox(height: 20),
-                  Text('POS SETUP',
-                      style: Theme.of(context).textTheme.displaySmall),
+                  Text(
+                    'POS SETUP',
+                    style: Theme.of(context).textTheme.displaySmall,
+                  ),
                   const SizedBox(height: 4),
                   const Text(
-                      'Connect this till to the Race Night server. '
-                      'Ask the host for the address and admin password.'),
+                    'Connect this till to the Race Night server. '
+                    'Enter the admin password to start selling.',
+                  ),
                   if (notice != null) ...[
                     const SizedBox(height: 16),
                     _Banner(text: notice, color: RN.yellow),
@@ -111,7 +126,9 @@ class _SetupScreenState extends State<SetupScreen> {
                     autocorrect: false,
                     textInputAction: TextInputAction.next,
                     style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.w800),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
                     decoration: const InputDecoration(
                       labelText: 'Server address',
                       hintText: 'https://xyz.run.app',
@@ -127,14 +144,16 @@ class _SetupScreenState extends State<SetupScreen> {
                     textInputAction: TextInputAction.go,
                     onSubmitted: (_) => _submit(),
                     style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.w800),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
                     decoration: InputDecoration(
                       labelText: 'Admin password',
                       suffixIcon: IconButton(
                         tooltip: _obscure ? 'Show password' : 'Hide password',
-                        icon: Icon(_obscure
-                            ? Icons.visibility
-                            : Icons.visibility_off),
+                        icon: Icon(
+                          _obscure ? Icons.visibility : Icons.visibility_off,
+                        ),
                         onPressed: () => setState(() => _obscure = !_obscure),
                       ),
                     ),
@@ -153,7 +172,10 @@ class _SetupScreenState extends State<SetupScreen> {
                             width: 26,
                             height: 26,
                             child: CircularProgressIndicator(
-                                strokeWidth: 4, color: RN.ink))
+                              strokeWidth: 4,
+                              color: RN.ink,
+                            ),
+                          )
                         : const Text('CONNECT', style: TextStyle(fontSize: 22)),
                   ),
                 ],
@@ -173,27 +195,30 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: RN.block(color, shadow: false),
-        child: Text(text,
-            style: TextStyle(
-                color: RN.onColor(color),
-                fontWeight: FontWeight.w800,
-                fontSize: 16)),
-      );
+    padding: const EdgeInsets.all(12),
+    decoration: RN.block(color, shadow: false),
+    child: Text(
+      text,
+      style: TextStyle(
+        color: RN.onColor(color),
+        fontWeight: FontWeight.w800,
+        fontSize: 16,
+      ),
+    ),
+  );
 }
 
 class _ClothStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 34,
-        child: Row(
-          children: [
-            for (var i = 1; i <= 8; i++) ...[
-              Expanded(child: SaddleCloth(number: i, borderWidth: 2)),
-              if (i < 8) const SizedBox(width: 4),
-            ],
-          ],
-        ),
-      );
+    height: 34,
+    child: Row(
+      children: [
+        for (var i = 1; i <= 8; i++) ...[
+          Expanded(child: SaddleCloth(number: i, borderWidth: 2)),
+          if (i < 8) const SizedBox(width: 4),
+        ],
+      ],
+    ),
+  );
 }

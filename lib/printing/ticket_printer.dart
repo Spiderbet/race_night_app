@@ -37,33 +37,33 @@ class TicketData {
     String fallbackRaceName = '',
     String fallbackRunnerName = '',
     int? fallbackRaceOrder,
-  }) =>
-      [
-        for (final bet in sale.tickets)
-          TicketData(
-            raceOrder: sale.raceOrder > 0
-                ? sale.raceOrder
-                : (fallbackRaceOrder ?? sale.raceOrder),
-            raceName: sale.raceName.isNotEmpty ? sale.raceName : fallbackRaceName,
-            runnerNumber: bet.runner,
-            runnerName:
-                sale.runnerName.isNotEmpty ? sale.runnerName : fallbackRunnerName,
-            stake: bet.stake,
-            ticketNo: bet.ticketNo,
-            createdAt: bet.createdAt,
-          ),
-      ];
+  }) => [
+    for (final bet in sale.tickets)
+      TicketData(
+        raceOrder: sale.raceOrder > 0
+            ? sale.raceOrder
+            : (fallbackRaceOrder ?? sale.raceOrder),
+        raceName: sale.raceName.isNotEmpty ? sale.raceName : fallbackRaceName,
+        runnerNumber: bet.runner,
+        runnerName: sale.runnerName.isNotEmpty
+            ? sale.runnerName
+            : fallbackRunnerName,
+        stake: bet.stake,
+        ticketNo: bet.ticketNo,
+        createdAt: bet.createdAt,
+      ),
+  ];
 
   TicketData asReprint() => TicketData(
-        raceOrder: raceOrder,
-        raceName: raceName,
-        runnerNumber: runnerNumber,
-        runnerName: runnerName,
-        stake: stake,
-        ticketNo: ticketNo,
-        createdAt: createdAt,
-        reprint: true,
-      );
+    raceOrder: raceOrder,
+    raceName: raceName,
+    runnerNumber: runnerNumber,
+    runnerName: runnerName,
+    stake: stake,
+    ticketNo: ticketNo,
+    createdAt: createdAt,
+    reprint: true,
+  );
 }
 
 /// A single printer instruction; the layout is built as data so it can be
@@ -107,10 +107,7 @@ List<PrintOp> buildTicketLayout(TicketData t) {
     const BoldOp(true),
     const SizeOp(40),
     TextOp('\nRACE ${t.raceOrder}\n'),
-    if (t.raceName.isNotEmpty) ...[
-      const SizeOp(28),
-      TextOp('${t.raceName}\n'),
-    ],
+    if (t.raceName.isNotEmpty) ...[const SizeOp(28), TextOp('${t.raceName}\n')],
     const SizeOp(24),
     const TextOp('--------------------------------\n'),
     const SizeOp(52),
@@ -144,7 +141,7 @@ List<PrintOp> buildTicketLayout(TicketData t) {
 /// app must keep selling regardless.
 class TicketPrinter {
   TicketPrinter({SenraisePrinter? printer, this.logoAsset = 'images/img.png'})
-      : _printer = printer ?? SenraisePrinter();
+    : _printer = printer ?? SenraisePrinter();
 
   final SenraisePrinter _printer;
   final String logoAsset;
@@ -158,8 +155,7 @@ class TicketPrinter {
 
   /// Prints [tickets] one after another. Jobs are queued so two quick sales
   /// never interleave. Returns false if anything failed.
-  Future<bool> printTickets(List<TicketData> tickets,
-      {bool remember = true}) {
+  Future<bool> printTickets(List<TicketData> tickets, {bool remember = true}) {
     if (remember && tickets.isNotEmpty) lastPrinted = tickets;
     final completer = Completer<bool>();
     _queue = _queue.then((_) async {
@@ -177,8 +173,9 @@ class TicketPrinter {
 
   Future<bool> reprintLast() => lastPrinted.isEmpty
       ? Future.value(false)
-      : printTickets([for (final t in lastPrinted) t.asReprint()],
-          remember: false);
+      : printTickets([
+          for (final t in lastPrinted) t.asReprint(),
+        ], remember: false);
 
   Future<bool> _printOne(TicketData t) async {
     try {

@@ -31,16 +31,18 @@ class SaddleSpec {
     SaddleSpec(number: 4, jacket: black, numeral: white),
     SaddleSpec(number: 5, jacket: orange, numeral: black),
     SaddleSpec(
-        number: 6,
-        jacket: black,
-        numeral: red,
-        pattern: SaddlePattern.verticalStripes),
+      number: 6,
+      jacket: black,
+      numeral: red,
+      pattern: SaddlePattern.verticalStripes,
+    ),
     SaddleSpec(number: 7, jacket: green, numeral: red),
     SaddleSpec(
-        number: 8,
-        jacket: yellow,
-        numeral: white,
-        pattern: SaddlePattern.halvedYellowBlack),
+      number: 8,
+      jacket: yellow,
+      numeral: white,
+      pattern: SaddlePattern.halvedYellowBlack,
+    ),
   ];
 
   /// Spec for runner [number] (1..8). Out-of-range numbers wrap around.
@@ -48,10 +50,10 @@ class SaddleSpec {
 
   /// A single colour that represents the cloth (for small accents).
   Color get accent => switch (pattern) {
-        SaddlePattern.solid => jacket,
-        SaddlePattern.verticalStripes => black,
-        SaddlePattern.halvedYellowBlack => yellow,
-      };
+    SaddlePattern.solid => jacket,
+    SaddlePattern.verticalStripes => black,
+    SaddlePattern.halvedYellowBlack => yellow,
+  };
 }
 
 enum SaddlePattern { solid, verticalStripes, halvedYellowBlack }
@@ -128,10 +130,14 @@ class SaddleClothPainter extends CustomPainter {
         }
       case SaddlePattern.halvedYellowBlack:
         final half = size.width / 2;
-        canvas.drawRect(Rect.fromLTWH(0, 0, half, size.height),
-            fill..color = SaddleSpec.yellow);
-        canvas.drawRect(Rect.fromLTWH(half, 0, size.width - half, size.height),
-            fill..color = SaddleSpec.black);
+        canvas.drawRect(
+          Rect.fromLTWH(0, 0, half, size.height),
+          fill..color = SaddleSpec.yellow,
+        );
+        canvas.drawRect(
+          Rect.fromLTWH(half, 0, size.width - half, size.height),
+          fill..color = SaddleSpec.black,
+        );
     }
 
     _paintNumeral(canvas, numeralArea, size);
@@ -176,15 +182,19 @@ class SaddleClothPainter extends CustomPainter {
     }
 
     final tp = TextPainter(
-      text: TextSpan(text: text, style: style.copyWith(color: spec.numeral)),
+      text: TextSpan(
+        text: text,
+        style: style.copyWith(color: spec.numeral),
+      ),
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(canvas, _centre(area, tp.size));
   }
 
   Offset _centre(Rect area, Size s) => Offset(
-      area.left + (area.width - s.width) / 2,
-      area.top + (area.height - s.height) / 2);
+    area.left + (area.width - s.width) / 2,
+    area.top + (area.height - s.height) / 2,
+  );
 
   @override
   bool shouldRepaint(SaddleClothPainter old) =>

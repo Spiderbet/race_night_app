@@ -18,8 +18,9 @@ abstract final class RN {
   static const radius = BorderRadius.all(Radius.circular(6));
 
   /// Hard offset shadow, no blur.
-  static List<BoxShadow> hardShadow([Offset offset = shadowOffset]) =>
-      [BoxShadow(color: ink, offset: offset, blurRadius: 0)];
+  static List<BoxShadow> hardShadow([Offset offset = shadowOffset]) => [
+    BoxShadow(color: ink, offset: offset, blurRadius: 0),
+  ];
 
   static BoxDecoration block(Color color, {bool shadow = true}) =>
       BoxDecoration(
@@ -30,16 +31,15 @@ abstract final class RN {
       );
 
   static Color phaseColor(Phase phase) => switch (phase) {
-        Phase.welcome => white,
-        Phase.betting => green,
-        Phase.closed => yellow,
-        Phase.racing => red,
-        Phase.result => blue,
-        Phase.finale => ink,
-      };
+    Phase.welcome => white,
+    Phase.betting => green,
+    Phase.closed => yellow,
+    Phase.racing => red,
+    Phase.result => blue,
+    Phase.finale => ink,
+  };
 
-  static Color onColor(Color c) =>
-      c.computeLuminance() > 0.4 ? ink : white;
+  static Color onColor(Color c) => c.computeLuminance() > 0.4 ? ink : white;
 }
 
 ThemeData buildTheme() {
@@ -87,8 +87,10 @@ ThemeData buildTheme() {
       headlineSmall: heavy(text.headlineSmall),
       titleLarge: heavy(text.titleLarge, ls: 0),
       titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-      labelLarge: text.labelLarge
-          ?.copyWith(fontWeight: FontWeight.w900, letterSpacing: 0.5),
+      labelLarge: text.labelLarge?.copyWith(
+        fontWeight: FontWeight.w900,
+        letterSpacing: 0.5,
+      ),
       bodyLarge: text.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
       bodyMedium: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
     ),
@@ -99,22 +101,34 @@ ThemeData buildTheme() {
       scrolledUnderElevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
-          fontSize: 22, fontWeight: FontWeight.w900, color: RN.white),
+        fontSize: 22,
+        fontWeight: FontWeight.w900,
+        color: RN.white,
+      ),
     ),
     dialogTheme: const DialogThemeData(
       backgroundColor: RN.paper,
       elevation: 0,
       shape: hardShape,
       titleTextStyle: TextStyle(
-          fontSize: 24, fontWeight: FontWeight.w900, color: RN.ink),
+        fontSize: 24,
+        fontWeight: FontWeight.w900,
+        color: RN.ink,
+      ),
       contentTextStyle: TextStyle(
-          fontSize: 17, fontWeight: FontWeight.w600, color: RN.ink),
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+        color: RN.ink,
+      ),
     ),
     snackBarTheme: const SnackBarThemeData(
       backgroundColor: RN.ink,
       actionTextColor: RN.yellow,
       contentTextStyle: TextStyle(
-          fontSize: 17, fontWeight: FontWeight.w800, color: RN.white),
+        fontSize: 17,
+        fontWeight: FontWeight.w800,
+        color: RN.white,
+      ),
       behavior: SnackBarBehavior.floating,
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: RN.radius),
@@ -124,7 +138,10 @@ ThemeData buildTheme() {
       elevation: 0,
       shape: hardShape,
       textStyle: TextStyle(
-          fontSize: 17, fontWeight: FontWeight.w800, color: RN.ink),
+        fontSize: 17,
+        fontWeight: FontWeight.w800,
+        color: RN.ink,
+      ),
     ),
     inputDecorationTheme: const InputDecorationTheme(
       filled: true,
@@ -148,8 +165,7 @@ ThemeData buildTheme() {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: RN.ink,
-        textStyle:
-            const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
         minimumSize: const Size(64, 48),
       ),
     ),

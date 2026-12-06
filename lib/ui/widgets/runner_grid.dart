@@ -97,83 +97,113 @@ class RunnerTile extends StatelessWidget {
       padding: const EdgeInsets.all(6),
       semanticLabel: 'Runner ${runner.number} ${runner.name}',
       onPressed: enabled ? onTap : null,
-      child: LayoutBuilder(builder: (context, c) {
-        final h = c.maxHeight.isFinite ? c.maxHeight : 80.0;
-        final clothW = (h * 4 / 3).clamp(36.0, c.maxWidth * 0.45);
-        final compact = h < 64;
-        return Row(
-          children: [
-            SizedBox(
-              width: clothW,
-              height: h,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  SaddleCloth(number: runner.number, size: Size(clothW, h)),
-                  if (busy)
-                    const ColoredBox(
-                      color: Color(0x88FFFFFF),
-                      child: Center(
-                        child: SizedBox(
-                          width: 28,
-                          height: 28,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 4, color: RN.ink),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final h = c.maxHeight.isFinite ? c.maxHeight : 80.0;
+          final cap = c.maxWidth * 0.34;
+          final clothW = h < cap ? h : cap;
+          final compact = h < 64;
+          final pays = runner.pays;
+          final showPays = pays != null && !isWinner;
+          return Row(
+            children: [
+              SizedBox(
+                width: clothW,
+                height: h,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    SaddleCloth(number: runner.number, size: Size(clothW, h)),
+                    if (busy)
+                      const ColoredBox(
+                        color: Color(0x88FFFFFF),
+                        child: Center(
+                          child: SizedBox(
+                            width: 28,
+                            height: 28,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 4,
+                              color: RN.ink,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Flexible(
-                    child: Text(
-                      runner.name.isEmpty ? 'Runner ${runner.number}' : runner.name,
-                      maxLines: compact ? 1 : 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.left,
-                      style: TextStyle(
-                        fontSize: compact ? 15 : 18,
-                        height: 1.05,
-                        fontWeight: FontWeight.w900,
-                        color: RN.ink,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _Chip(
-                          text: '${runner.tickets} TKT',
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        runner.name.isEmpty
+                            ? 'Runner ${runner.number}'
+                            : runner.name,
+                        maxLines: compact || showPays ? 1 : 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.left,
+                        style: TextStyle(
+                          fontSize: compact || showPays ? 15 : 17,
+                          height: 1.05,
+                          fontWeight: FontWeight.w900,
                           color: RN.ink,
                         ),
-                        if (isWinner) ...[
-                          const SizedBox(width: 4),
-                          const _Chip(text: 'WINNER', color: RN.red),
-                        ] else if (runner.pays != null) ...[
-                          const SizedBox(width: 4),
-                          _Chip(
-                              text: 'PAYS ${formatPence(runner.pays!)}',
-                              color: RN.green),
-                        ],
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    // Payout (once revealed) and ticket count share one line so
+                    // the tile fits however short the grid makes it.
+                    Flexible(
+                      flex: showPays
+                          ? 1
+                          : 0, // only the big payout line may shrink
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            if (showPays) ...[
+                              const Text(
+                                'PAYS ',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.5,
+                                  color: RN.ink,
+                                ),
+                              ),
+                              Text(
+                                formatPence(pays),
+                                style: const TextStyle(
+                                  fontSize: 30,
+                                  height: 1.0,
+                                  fontWeight: FontWeight.w900,
+                                  color: RN.ink,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                            ],
+                            _Chip(text: '${runner.tickets} TKT', color: RN.ink),
+                            if (isWinner) ...[
+                              const SizedBox(width: 4),
+                              const _Chip(text: 'WINNER', color: RN.red),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        );
-      }),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -185,13 +215,16 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(color: color, borderRadius: RN.radius),
-        child: Text(text,
-            style: TextStyle(
-                color: RN.onColor(color),
-                fontSize: 14,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.5)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: BoxDecoration(color: color, borderRadius: RN.radius),
+    child: Text(
+      text,
+      style: TextStyle(
+        color: RN.onColor(color),
+        fontSize: 14,
+        fontWeight: FontWeight.w900,
+        letterSpacing: 0.5,
+      ),
+    ),
+  );
 }

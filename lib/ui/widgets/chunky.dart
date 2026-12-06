@@ -56,7 +56,10 @@ class _ChunkyButtonState extends State<ChunkyButton> {
           constraints: BoxConstraints(minHeight: widget.minHeight),
           transform: pressed
               ? Matrix4.translationValues(
-                  RN.shadowOffset.dx, RN.shadowOffset.dy, 0)
+                  RN.shadowOffset.dx,
+                  RN.shadowOffset.dy,
+                  0,
+                )
               : Matrix4.identity(),
           decoration: RN.block(bg, shadow: enabled && !pressed),
           padding: widget.padding,
@@ -135,23 +138,32 @@ class StatBlock extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label,
-              maxLines: 1,
-              overflow: TextOverflow.clip,
-              style: TextStyle(
-                  color: fg,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1)),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(value,
-                style: TextStyle(
-                    color: fg,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    height: 1.1)),
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                color: fg,
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1,
+              ),
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: TextStyle(
+                color: fg,
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+                height: 1.1,
+              ),
+            ),
           ),
         ],
       ),

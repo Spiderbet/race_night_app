@@ -7,12 +7,9 @@ import 'printing/ticket_printer.dart';
 
 /// App-wide state: who we are logged in as and the shared printer.
 class AppController extends ChangeNotifier {
-  AppController({
-    SessionStore? store,
-    this._httpClient,
-    TicketPrinter? printer,
-  })  : _store = store ?? SessionStore(),
-        printer = printer ?? TicketPrinter();
+  AppController({SessionStore? store, this._httpClient, TicketPrinter? printer})
+    : _store = store ?? SessionStore(),
+      printer = printer ?? TicketPrinter();
 
   final SessionStore _store;
   final http.Client? _httpClient;
@@ -45,11 +42,11 @@ class AppController extends ChangeNotifier {
   }
 
   ApiClient _makeClient(Session s) => ApiClient(
-        baseUrl: s.baseUrl,
-        token: s.token,
-        httpClient: _httpClient,
-        onUnauthorized: _onUnauthorized,
-      );
+    baseUrl: s.baseUrl,
+    token: s.token,
+    httpClient: _httpClient,
+    onUnauthorized: _onUnauthorized,
+  );
 
   /// Logs in and persists URL + token. Throws [ApiException] /
   /// [NetworkException] on failure.

@@ -40,7 +40,8 @@ String normalizeBaseUrl(String input) {
   var url = input.trim();
   if (url.isEmpty) return url;
   if (!url.contains('://')) {
-    final local = url.startsWith('localhost') ||
+    final local =
+        url.startsWith('localhost') ||
         url.startsWith('10.') ||
         url.startsWith('192.168.') ||
         url.startsWith('127.');
@@ -73,8 +74,8 @@ class ApiClient {
     http.Client? httpClient,
     this.onUnauthorized,
     this.timeout = const Duration(seconds: 10),
-  })  : baseUrl = normalizeBaseUrl(baseUrl),
-        _http = httpClient ?? http.Client();
+  }) : baseUrl = normalizeBaseUrl(baseUrl),
+       _http = httpClient ?? http.Client();
 
   final String baseUrl;
   String? token;
@@ -164,8 +165,12 @@ class ApiClient {
 
   /// `POST /api/auth/login`. Returns the token and stores it on this client.
   Future<String> login(String password) async {
-    final res = await _send('POST', '/auth/login',
-        body: {'password': password}, auth: false);
+    final res = await _send(
+      'POST',
+      '/auth/login',
+      body: {'password': password},
+      auth: false,
+    );
     final t = (res is Map) ? res['token'] : null;
     if (t is! String || t.isEmpty) {
       throw ApiException(500, 'Login response had no token.');
@@ -186,12 +191,16 @@ class ApiClient {
     required int count,
     required String clientId,
   }) async {
-    final res = await _send('POST', '/bets', body: {
-      'raceId': raceId,
-      'runner': runner,
-      'count': count,
-      'clientId': clientId,
-    });
+    final res = await _send(
+      'POST',
+      '/bets',
+      body: {
+        'raceId': raceId,
+        'runner': runner,
+        'count': count,
+        'clientId': clientId,
+      },
+    );
     return PlaceBetResult.fromJson(res);
   }
 
@@ -206,10 +215,14 @@ class ApiClient {
     Duration initialDelay = const Duration(milliseconds: 600),
   }) async {
     var delay = initialDelay;
-    for (var i = 1;; i++) {
+    for (var i = 1; ; i++) {
       try {
         return await placeBets(
-            raceId: raceId, runner: runner, count: count, clientId: clientId);
+          raceId: raceId,
+          runner: runner,
+          count: count,
+          clientId: clientId,
+        );
       } on NetworkException {
         if (i >= attempts) rethrow;
       } on ApiException catch (e) {
@@ -233,15 +246,21 @@ class ApiClient {
 
   /// `POST /api/control/advance` guarded by the phase we think we are in.
   Future<Phase> advance(Phase expect) async {
-    final res =
-        await _send('POST', '/control/advance', body: {'expect': expect.name});
+    final res = await _send(
+      'POST',
+      '/control/advance',
+      body: {'expect': expect.name},
+    );
     return Phase.parse(res is Map ? res['phase'] : null);
   }
 
   /// `POST /api/control/back` guarded by the phase we think we are in.
   Future<Phase> back(Phase expect) async {
-    final res =
-        await _send('POST', '/control/back', body: {'expect': expect.name});
+    final res = await _send(
+      'POST',
+      '/control/back',
+      body: {'expect': expect.name},
+    );
     return Phase.parse(res is Map ? res['phase'] : null);
   }
 }
