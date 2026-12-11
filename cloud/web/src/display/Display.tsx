@@ -160,6 +160,17 @@ function PoolBlock({ race }: { race: DisplayRace }) {
   );
 }
 
+/** While betting is open the TV shows how many bets are on, never the money. */
+function BetsBlock({ race }: { race: DisplayRace }) {
+  const n = useCountUp(race.tickets, 500);
+  return (
+    <div className="pool pool-bets">
+      <span className="pool-label">Bets placed</span>
+      <span className="pool-value mono">{Math.round(n)}</span>
+    </div>
+  );
+}
+
 function Board({ state, race, reveal }: { state: DisplayState; race: DisplayRace; reveal: boolean }) {
   const anyUnbacked = race.runners.some((r) => r.pays === null);
   const final = state.races.filter((r) => r.status === 'pending').length === 0;
@@ -173,7 +184,7 @@ function Board({ state, race, reveal }: { state: DisplayState; race: DisplayRace
           </div>
           <h1>{race.name}</h1>
         </div>
-        <PoolBlock race={race} />
+        {reveal ? <PoolBlock race={race} /> : <BetsBlock race={race} />}
       </header>
       {reveal && (
         <div className="reveal-row">
@@ -192,6 +203,12 @@ function Board({ state, race, reveal }: { state: DisplayState; race: DisplayRace
           <div className="runner" key={r.number} style={{ '--i': i } as CSSProperties}>
             <SaddleCloth n={r.number} size={118} />
             <div className="runner-name">{r.name}</div>
+            {!reveal && (
+              <div className={`bets-count ${r.tickets ? '' : 'bets-zero'}`} key={r.tickets}>
+                <span className="bets-n mono">{r.tickets}</span>
+                <span className="bets-label">{r.tickets === 1 ? 'bet' : 'bets'}</span>
+              </div>
+            )}
             {reveal && (
               <div className={`pays ${r.pays === null ? 'pays-none' : ''}`}>
                 {r.pays === null ? (

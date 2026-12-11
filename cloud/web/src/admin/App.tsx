@@ -7,10 +7,11 @@ import { Host } from './Host.tsx';
 import { Live } from './Live.tsx';
 import { Races } from './Races.tsx';
 import { Settings } from './Settings.tsx';
+import { Till } from './Till.tsx';
 import { ToastHost, toast } from './toast.tsx';
 
-type Tab = 'live' | 'races' | 'host' | 'settings';
-const TABS: Record<Tab, string> = { live: 'Live', races: 'Races', host: 'Host', settings: 'Settings' };
+type Tab = 'live' | 'till' | 'races' | 'host' | 'settings';
+const TABS: Record<Tab, string> = { live: 'Live', till: 'Till', races: 'Races', host: 'Host', settings: 'Settings' };
 
 export function App() {
   const [authed, setAuthed] = useState(!!token.get());
@@ -82,6 +83,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
       <main className="content">
         {!ov ? <div className="empty">Loading…</div>
           : tab === 'live' ? <Live ov={ov} refresh={refresh} goRaces={() => setTab('races')} />
+          : tab === 'till' ? <Till ov={ov} refresh={refresh} />
           : tab === 'races' ? <Races ov={ov} refresh={refresh} />
           : tab === 'host' ? <Host />
           : <Settings ov={ov} refresh={refresh} />}

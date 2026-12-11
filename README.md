@@ -48,7 +48,28 @@ when idle and keeps its state in Firestore and its videos in Cloud Storage.
    * **Close betting & reveal**: the TV flips each runner to show what it pays.
    * **Start the race**: the video plays on the TV. When it ends, the result appears by itself.
    * Pay the winners on presentation of their ticket. The amount per ticket is on the TV and on the admin Live tab.
+   * While betting is open the TV shows how many bets each runner has (counts only, no money until betting closes).
 6. After the last race the TV shows the night summary. **Undo step** fixes a mis-tap at any point.
+
+## Selling from a Mac (the Till tab)
+
+Admin → **Till** works like the POS: press **1–8** on the keyboard to sell to that runner straight away (no clicks, no
+confirmation). A beep confirms each sale, and a low buzz means it didn't go through. *Tickets per sale* (1–5) applies to the next
+key press, then goes back to 1. Recent sales from that Mac have **Reprint** and **Void**. The POS and the Mac can sell at the
+same time, and the big button moves the night on, just like the POS.
+
+Printing to an 80 mm receipt printer (use Google Chrome):
+
+* **USB receipt printer (direct)**: best. Pick it once with *Connect printer*. Chrome talks ESC/POS to it, with no
+  driver and no print dialog, and cuts after every ticket. Look for a printer listed as *ESC/POS* with an *auto cutter*.
+* **Bluetooth / serial receipt printer**: pair it in macOS Bluetooth settings first, then *Connect printer* and pick
+  its port. If nothing prints, try another baud rate (9600 or 115200 are usual).
+* **Mac print dialog (any printer)**: works with any printer that has a Mac driver. Each ticket is printed as its own
+  page, so set the driver to *cut after each page*. To skip the print dialog, start Chrome with
+  `open -a "Google Chrome" --args --kiosk-printing` (quit Chrome first) and make the receipt printer the default.
+
+Use *Test print* to check. If *Connect printer* can't open a USB printer, remove it from System Settings → Printers
+and try again, or use the print-dialog mode.
 
 ## Deploying (Google Cloud project `race-night-app`)
 
