@@ -160,19 +160,6 @@ function PoolBlock({ race }: { race: DisplayRace }) {
   );
 }
 
-/** While betting is open the TV shows the total bets and the pool, never anything per runner. */
-function BetsBlock({ race }: { race: DisplayRace }) {
-  const n = useCountUp(race.tickets, 500);
-  const pool = useCountUp(race.net, 700);
-  return (
-    <div className="pool pool-bets">
-      <span className="pool-label">Bets placed</span>
-      <span className="pool-value mono">{Math.round(n)}</span>
-      <span className="pool-sub mono">Pool {money(pool)}</span>
-    </div>
-  );
-}
-
 function Board({ state, race, reveal }: { state: DisplayState; race: DisplayRace; reveal: boolean }) {
   const anyUnbacked = race.runners.some((r) => r.pays === null);
   const final = state.races.filter((r) => r.status === 'pending').length === 0;
@@ -186,7 +173,7 @@ function Board({ state, race, reveal }: { state: DisplayState; race: DisplayRace
           </div>
           <h1>{race.name}</h1>
         </div>
-        {reveal ? <PoolBlock race={race} /> : <BetsBlock race={race} />}
+        <PoolBlock race={race} />
       </header>
       {reveal && (
         <div className="reveal-row">

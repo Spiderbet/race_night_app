@@ -218,5 +218,3 @@ html, body, #root { height: 100%; overflow: hidden; background: #000; }
 .host-speaking i:nth-child(4) { animation-delay: .45s; }
 @keyframes hostbar { 0%, 100% { height: 6px; } 50% { height: 20px; } }
 
-.pool-sub { font: 700 26px var(--mono); text-transform: uppercase; margin-top: 8px; }
-.pool-bets .pool-value { font-size: 80px; margin-top: 2px; }
