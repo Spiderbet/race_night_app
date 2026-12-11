@@ -152,6 +152,7 @@ text-to-speech API (default model `eleven_v4`, which acts out `[excited]`-style 
   * `DELETE /api/admin/host/avatar/:target`.
   * A video is tied to the audio it was made from: items report `avatar` (`none|ready|stale`) and `videoUrl`.
     Making the audio again removes the video.
+  * Deleting a pre-made race keeps its host clips (voice and video); loading that race again gives them back.
 
 Cues: when the phase moves forward, the server sets `state.host.cue = { id, at, urls, videos }`, where `videos[i]`
 is the avatar video for `urls[i]` or null. The TV plays a video (with its sound) in place of the audio, showing the host.

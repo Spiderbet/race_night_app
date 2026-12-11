@@ -93,9 +93,22 @@ test('API: pre-made races load with runners, result and the shared library video
     const r1 = (await call('POST', '/admin/presets/01')).json;
     assert.equal(r1.video, null);
     assert.equal(r1.order, 2);
-    // Deleting a race never deletes the shared library video.
+    // Give it a host voice and video.
+    const raw = async (method: string, p: string, type: string, data: Buffer) => {
+      const r = await fetch(base + p, { method, headers: { 'Content-Type': type, Authorization: `Bearer ${token}` }, body: new Uint8Array(data) });
+      return { status: r.status, json: await r.json() };
+    };
+    const t = encodeURIComponent(`${r3.json.id}:result`);
+    assert.equal((await raw('PUT', `/admin/host/audio/${t}`, 'audio/mpeg', Buffer.concat([Buffer.from('ID3'), Buffer.alloc(3000)]))).status, 200);
+    const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypmp42'), Buffer.alloc(2000)]);
+    assert.equal((await raw('POST', `/admin/host/avatar/${t}`, 'video/mp4', mp4)).json.avatar, 'ready');
+    // Deleting a race never deletes the shared library video, nor a pre-made race's host clips.
     await call('DELETE', `/admin/races/${r3.json.id}`);
     assert.ok(existsSync(path.join(dir, 'library', 'Race 09 - The Great British Moan Derby.mp4')));
+    const again = (await call('POST', '/admin/presets/09')).json;
+    const item = (await call('GET', '/admin/host')).json.items.find((i: { target: string }) => i.target === `${again.id}:result`);
+    assert.equal(item.avatar, 'ready');
+    assert.ok(item.url && item.videoUrl);
   } finally {
     server.close();
     close();

@@ -91,6 +91,9 @@ export interface HostSettings {
   /** Shared clips (object paths) played around the avatar videos: the host walking on, and off again. */
   walkOn?: string | null;
   walkOff?: string | null;
+  /** Host clips of pre-made races that are not loaded, by race name: kept when a race is deleted and
+   *  given back when it is loaded again, so their voice and video never have to be made twice. */
+  presetClips?: Record<string, RaceHost>;
 }
 
 export type ClipStatus = 'empty' | 'missing' | 'stale' | 'ready';

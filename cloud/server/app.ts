@@ -5,7 +5,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type {
-  AdminRace, Bet, Clip, ClipKind, DisplayState, HostItem, HostView, Overview, Phase, Race,
+  AdminRace, Bet, Clip, ClipKind, DisplayState, HostItem, HostView, Overview, Phase, Race, RaceHost,
 } from '../shared/types.ts';
 import { PHASES } from '../shared/types.ts';
 import { LIBRARY_PREFIX, PRESETS, type PresetInfo } from '../shared/presets.ts';
@@ -633,8 +633,14 @@ export async function createApp(opts: AppOptions) {
         doneAt: null,
         settlement: null,
       };
+      const kept = db.host.presetClips?.[p.name];
+      if (kept) {
+        r.host = kept;
+        delete db.host.presetClips![p.name];
+      }
       db.races.push(r);
       await store.saveRace(r);
+      if (kept) await store.saveHost(db.host);
       return r;
     });
     res.status(201).json(await adminRace(race));
@@ -666,9 +672,21 @@ export async function createApp(opts: AppOptions) {
       sortedRaces(db).forEach((x, i) => { x.order = i + 1; });
       await Promise.all([store.deleteRace(r.id), ...db.races.map((x) => store.saveRace(x))]);
       if (r.video) await removeOwnVideo(r.video.objectPath).catch(() => undefined);
-      for (const c of Object.values(r.host ?? {})) {
-        if (c.audio) await removeOwnVideo(c.audio.path).catch(() => undefined);
-        if (c.avatar) await removeOwnVideo(c.avatar.path).catch(() => undefined);
+      const dropClips = async (h: RaceHost | undefined) => {
+        for (const c of Object.values(h ?? {})) {
+          if (c.audio) await removeOwnVideo(c.audio.path).catch(() => undefined);
+          if (c.avatar) await removeOwnVideo(c.avatar.path).catch(() => undefined);
+        }
+      };
+      const keep = r.host && PRESETS.some((p) => p.name === r.name) && Object.values(r.host).some((c) => c.audio);
+      if (keep) {
+        // A pre-made race keeps its host clips for when it is loaded again.
+        const lib = (db.host.presetClips ??= {});
+        await dropClips(lib[r.name]);
+        lib[r.name] = r.host!;
+        await store.saveHost(db.host);
+      } else {
+        await dropClips(r.host);
       }
     });
     res.json({ ok: true });
