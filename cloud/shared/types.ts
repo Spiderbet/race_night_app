@@ -64,9 +64,16 @@ export interface ClipAudio {
   modelId: string;
   at: number;
 }
+/** A lip-synced video of the host saying this clip's audio (made outside the app, e.g. HeyGen). */
+export interface ClipAvatar {
+  path: string; // object path in the media bucket
+  audioAt: number; // the `at` of the audio it was made from: a regenerated voice makes it stale
+  at: number;
+}
 export interface Clip {
   text: string;
   audio: ClipAudio | null;
+  avatar?: ClipAvatar | null;
   /** True while the text is our own draft: it is re-drafted when races change. Editing clears it. */
   auto?: boolean;
 }
@@ -79,6 +86,8 @@ export interface HostSettings {
   modelId: string;
   welcome: Clip;
   finale: Clip;
+  /** Object path of the host's picture (the source image for avatar videos). */
+  avatarImage?: string | null;
 }
 
 export type ClipStatus = 'empty' | 'missing' | 'stale' | 'ready';
@@ -89,6 +98,9 @@ export interface HostItem {
   text: string;
   status: ClipStatus;
   url: string | null;
+  /** Avatar video: 'none', or 'ready' (matches the current audio), or 'stale' (made from older audio). */
+  avatar: 'none' | 'ready' | 'stale';
+  videoUrl: string | null;
 }
 export interface HostView {
   hasKey: boolean;
@@ -97,6 +109,7 @@ export interface HostView {
   voiceName: string | null;
   modelId: string;
   models: { id: string; name: string }[];
+  avatarImageUrl: string | null;
   items: HostItem[];
 }
 export interface HostVoice {
@@ -156,8 +169,9 @@ export interface DisplayState {
   races: { id: string; order: number; name: string; status: RaceStatus; winner: number | null; winnerName: string | null }[];
   rollover: number;
   totals: { tickets: number; newMoney: number; charity: number; paidOut: number };
-  /** Virtual Host: the TV plays `cue.urls` in order whenever `cue.id` changes (empty = stop). */
-  host: { enabled: boolean; cue: { id: number; at: number; urls: string[] } | null };
+  /** Virtual Host: the TV plays `cue.urls` in order whenever `cue.id` changes (empty = stop).
+   *  `videos[i]`, when set, is a lip-synced avatar video of `urls[i]`, played (with its sound) instead. */
+  host: { enabled: boolean; cue: { id: number; at: number; urls: string[]; videos?: (string | null)[] } | null };
 }
 
 export interface AdminRace extends Omit<Race, 'video'> {

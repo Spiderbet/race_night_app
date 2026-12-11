@@ -164,11 +164,28 @@ test('API: Virtual Host drafts scripts, generates audio and cues the TV', async 
     await call('PUT', '/admin/host/script', { target: 'welcome', text: 'Hello!' });
     assert.equal((await call('GET', '/admin/host')).json.items[0].status, 'stale');
 
+    // Avatar video: needs the clip's audio first, must be an MP4, then rides along in the cue.
+    const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypmp42'), Buffer.alloc(2000)]);
+    const upload = async (target: string, data: Buffer) => {
+      const r = await fetch(`${base}/admin/host/avatar/${encodeURIComponent(target)}`, {
+        method: 'POST', headers: { 'Content-Type': 'video/mp4', Authorization: `Bearer ${token}` }, body: new Uint8Array(data),
+      });
+      return { status: r.status, json: await r.json() };
+    };
+    assert.equal((await upload(`${race.id}:closed`, mp4)).status, 400); // no audio yet
+    assert.equal((await upload(`${race.id}:intro`, Buffer.alloc(3000))).status, 400); // not an MP4
+    const av = await upload(`${race.id}:intro`, mp4);
+    assert.equal(av.status, 200, JSON.stringify(av.json));
+    assert.equal(av.json.avatar, 'ready');
+    assert.ok(av.json.videoUrl);
+
     // Phase changes cue the TV: welcome + intro when the night starts.
     assert.equal(await pub().then((h) => h.cue), null);
     await call('POST', '/control/advance', { expect: 'welcome' });
     const c1 = (await pub()).cue;
     assert.equal(c1.urls.length, 2);
+    assert.equal(c1.videos[0], null); // welcome: voice only
+    assert.ok(c1.videos[1]); // intro: avatar video
     await call('POST', '/control/announce', { action: 'replay' });
     const c2 = (await pub()).cue;
     assert.ok(c2.id > c1.id);
@@ -176,6 +193,9 @@ test('API: Virtual Host drafts scripts, generates audio and cues the TV', async 
     await call('POST', '/control/advance', { expect: 'betting' });
     assert.equal((await pub()).cue.urls.length, 0); // no "closed" audio yet: silence
     await call('POST', '/control/announce', { action: 'stop' });
+    // A new voice take drops the video, which lip-synced the old audio.
+    const regen = await call('POST', '/admin/host/generate', { target: `${race.id}:intro` });
+    assert.equal(regen.json.avatar, 'none');
     await call('PUT', '/admin/host', { enabled: false });
     assert.equal((await call('POST', '/control/announce', { action: 'replay' })).status, 409);
   } finally {

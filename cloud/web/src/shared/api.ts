@@ -26,3 +26,14 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   if (!res.ok) throw new ApiError(data.error ?? `Request failed (${res.status})`, res.status);
   return data as T;
 }
+
+/** Sends a file's bytes as the request body (uploads that are not JSON). */
+export async function apiBytes<T = unknown>(method: string, path: string, body: Blob, contentType: string): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    method, headers: { 'Content-Type': contentType, Authorization: `Bearer ${token.get()}` }, body,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) { token.clear(); onUnauthorized(); }
+  if (!res.ok) throw new ApiError(data.error ?? (res.status === 413 ? 'That file is too big.' : `Request failed (${res.status})`), res.status);
+  return data as T;
+}

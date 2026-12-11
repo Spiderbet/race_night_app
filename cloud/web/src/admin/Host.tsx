@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { HostItem, HostView, HostVoice } from '../../../shared/types.ts';
-import { api } from '../shared/api.ts';
+import { api, apiBytes } from '../shared/api.ts';
 import { toast } from './toast.tsx';
 
 const STATUS: Record<HostItem['status'], string> = {
@@ -12,7 +12,9 @@ const STATUS: Record<HostItem['status'], string> = {
 
 /** One shared player so only one clip plays at a time in admin. */
 const player = new Audio();
+let stopVideo = () => {};
 function play(url: string) {
+  stopVideo();
   player.pause();
   player.src = url;
   player.play().catch((e) => toast(`Couldn't play: ${(e as Error).message}`));
@@ -111,6 +113,27 @@ function Setup({ view, setView }: { view: HostView; setView: (v: HostView) => vo
           </select>
           <p className="help small">v4 and v3 act out the [excited], [whispers] and [laughs] cues in the scripts. Older models skip them.</p>
         </div>
+
+        <div className="host-step">
+          <h3><span className="step-n">4</span> Host on screen <span className="hint">optional</span></h3>
+          <div className="row avatar-row">
+            {view.avatarImageUrl ? <img className="avatar-pic" src={view.avatarImageUrl} alt="Host" /> : <div className="avatar-pic empty-pic">No picture</div>}
+            <label className={`btn ${busy ? 'disabled' : ''}`}>
+              {view.avatarImageUrl ? 'Change picture' : 'Upload picture'}
+              <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async (e) => {
+                const f = e.target.files?.[0]; e.target.value = '';
+                if (!f) return;
+                setBusy(true);
+                try { setView(await apiBytes<HostView>('PUT', '/admin/host/avatar-image', f, f.type || 'image/png')); toast('Picture saved', 'ok'); }
+                catch (err) { toast((err as Error).message); }
+                finally { setBusy(false); }
+              }} />
+            </label>
+          </div>
+          <p className="help small">Give an announcement a lip-synced video (e.g. HeyGen Avatar 6 in ElevenLabs, made from this picture and that
+            announcement's audio) and the host pops up on the TV while he speaks, then slides away. Announcements without a video are voice only.
+            Making the audio again removes the video, because it no longer matches.</p>
+        </div>
       </div>
     </section>
   );
@@ -121,6 +144,7 @@ function Scripts({ view, setItem }: { view: HostView; setItem: (i: HostItem) => 
   const cancel = useRef(false);
   const todo = view.items.filter((i) => i.status === 'missing' || i.status === 'stale');
   const ready = view.items.filter((i) => i.status === 'ready').length;
+  const withVideo = view.items.filter((i) => i.avatar === 'ready').length;
   const canMake = view.hasKey && !!view.voiceId;
 
   const makeAll = async () => {
@@ -148,7 +172,7 @@ function Scripts({ view, setItem }: { view: HostView; setItem: (i: HostItem) => 
       <div className="presets-head">
         <div>
           <h2>Announcements</h2>
-          <p className="help">{ready} of {view.items.length} ready. The scripts are drafted for you from each race. Edit anything you like, then make the audio.
+          <p className="help">{ready} of {view.items.length} ready{withVideo ? `, ${withVideo} with the host on screen` : ''}. The scripts are drafted for you from each race. Edit anything you like, then make the audio.
             Press "Redraft" to rewrite one after changing runners.</p>
         </div>
         {progress
@@ -172,7 +196,8 @@ function ScriptCard({ it, canMake, busyAll, onChange }: {
   it: HostItem; canMake: boolean; busyAll: boolean; onChange: (i: HostItem) => void;
 }) {
   const [text, setText] = useState(it.text);
-  const [busy, setBusy] = useState<'' | 'save' | 'make'>('');
+  const [busy, setBusy] = useState<'' | 'save' | 'make' | 'video'>('');
+  const [watching, setWatching] = useState(false);
   useEffect(() => setText(it.text), [it.text]);
   const dirty = text !== it.text;
 
@@ -190,12 +215,34 @@ function ScriptCard({ it, canMake, busyAll, onChange }: {
     finally { setBusy(''); }
   };
 
+  const uploadVideo = async (f: File) => {
+    setBusy('video');
+    try { onChange(await apiBytes<HostItem>('POST', `/admin/host/avatar/${encodeURIComponent(it.target)}`, f, 'video/mp4')); toast('Video added', 'ok'); }
+    catch (e) { toast((e as Error).message); }
+    finally { setBusy(''); }
+  };
+  const removeVideo = async () => {
+    if (!confirm('Remove the host video from this announcement? It will be voice only.')) return;
+    setBusy('video');
+    try { onChange(await api<HostItem>('DELETE', `/admin/host/avatar/${encodeURIComponent(it.target)}`)); setWatching(false); }
+    catch (e) { toast((e as Error).message); }
+    finally { setBusy(''); }
+  };
+
   return (
     <div className={`script-card st-${it.status}`}>
       <div className="script-head">
         <strong>{it.label}</strong>
-        <span className="script-status">{dirty ? '✎ Unsaved changes' : STATUS[it.status]}</span>
+        <span className="script-status">
+          {it.avatar === 'ready' && <span className="video-chip">🎬 On screen</span>}
+          {it.avatar === 'stale' && <span className="video-chip stale">🎬 Video is for old audio</span>}
+          {dirty ? '✎ Unsaved changes' : STATUS[it.status]}
+        </span>
       </div>
+      {watching && it.videoUrl && (
+        <video className="avatar-preview" src={it.videoUrl} controls autoPlay
+          ref={(v) => { if (v) { player.pause(); stopVideo = () => v.pause(); } }} onEnded={() => setWatching(false)} />
+      )}
       <textarea value={text} rows={Math.min(8, Math.max(3, Math.ceil(text.length / 110)))}
         placeholder={it.target.endsWith(':result') ? 'Set the finishing order for this race, then press Redraft.' : ''}
         onChange={(e) => setText(e.target.value)} onBlur={() => { if (dirty) save({ text }); }} />
@@ -208,6 +255,16 @@ function ScriptCard({ it, canMake, busyAll, onChange }: {
           if (it.text.trim() && !confirm('Replace this script with a fresh draft?')) return;
           save({ redraft: true });
         }}>Redraft</button>
+        <span className="spacer" />
+        {it.videoUrl && <button className="btn btn-sm" onClick={() => setWatching((w) => !w)}>{watching ? '■ Hide video' : '▶ Video'}</button>}
+        {it.url && (
+          <label className={`btn btn-sm btn-ghost ${busy || busyAll ? 'disabled' : ''}`}>
+            {busy === 'video' ? 'Uploading…' : it.videoUrl ? 'Replace video' : 'Add host video'}
+            <input type="file" accept="video/mp4" hidden disabled={!!busy || busyAll}
+              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) uploadVideo(f); }} />
+          </label>
+        )}
+        {it.videoUrl && <button className="btn btn-sm btn-ghost" disabled={!!busy} onClick={removeVideo}>Remove video</button>}
       </div>
     </div>
   );

@@ -15,7 +15,7 @@ import {
   validateResult, validateRunners, type Changes, type DB,
 } from './engine.ts';
 import {
-  checkKey, CLIP_KINDS, CLIP_LABELS, clipStatus, draftClip, draftFinale, draftWelcome, listVoices, MODELS, speak,
+  avatarStatus, checkKey, CLIP_KINDS, CLIP_LABELS, clipStatus, draftClip, draftFinale, draftWelcome, listVoices, MODELS, speak,
 } from './host.ts';
 import { emptyClip } from './engine.ts';
 import { LocalVideoStore } from './store/file.ts';
@@ -58,15 +58,18 @@ export async function createApp(opts: AppOptions) {
   }
   /** Uploaded videos and host audio belong to us; library videos are shared and never deleted. */
   async function removeOwnVideo(objectPath: string) {
-    if (objectPath.startsWith('videos/') || objectPath.startsWith('audio/')) await videos.remove(objectPath);
+    if (/^(videos|audio|avatar)\//.test(objectPath)) await videos.remove(objectPath);
   }
 
   // ---- Virtual Host cues: what the TV should say now ------------------------------------------
   let cueSeq = now();
-  let cue: { id: number; at: number; paths: string[] } | null = null;
+  let cue: { id: number; at: number; parts: { audio: string; video: string | null }[] } | null = null;
   function setCue(clips: (Clip | undefined)[]) {
     if (!db.host.enabled) return;
-    cue = { id: ++cueSeq, at: now(), paths: clips.flatMap((c) => (c?.audio ? [c.audio.path] : [])) };
+    const parts = clips.flatMap((c) => (c?.audio
+      ? [{ audio: c.audio.path, video: avatarStatus(c) === 'ready' ? c.avatar!.path : null }]
+      : []));
+    cue = { id: ++cueSeq, at: now(), parts };
   }
   function clipsFor(phase: Phase, prev: Phase | null): (Clip | undefined)[] {
     const race = currentRace(db);
@@ -95,8 +98,10 @@ export async function createApp(opts: AppOptions) {
   async function state(): Promise<DisplayState> {
     const s = displayState(db, now(), await videoUrlFor(currentRace(db)));
     if (db.host.enabled && cue) {
-      const urls = await Promise.all(cue.paths.map((p) => videos.playbackUrl(p).catch(() => null)));
-      s.host.cue = { id: cue.id, at: cue.at, urls: urls.filter((u): u is string => !!u) };
+      const sign = (p: string | null) => (p ? videos.playbackUrl(p).catch(() => null) : Promise.resolve(null));
+      const parts = await Promise.all(cue.parts.map(async (p) => ({ audio: await sign(p.audio), video: await sign(p.video) })));
+      const ok = parts.filter((p): p is { audio: string; video: string | null } => !!p.audio);
+      s.host.cue = { id: cue.id, at: cue.at, urls: ok.map((p) => p.audio), videos: ok.map((p) => p.video) };
     }
     return s;
   }
@@ -304,6 +309,8 @@ export async function createApp(opts: AppOptions) {
       target: key, group: t.group, label: t.label, text: t.clip.text,
       status: clipStatus(t.clip, db.host),
       url: t.clip.audio ? await videos.playbackUrl(t.clip.audio.path).catch(() => null) : null,
+      avatar: avatarStatus(t.clip),
+      videoUrl: t.clip.avatar ? await videos.playbackUrl(t.clip.avatar.path).catch(() => null) : null,
     };
   }
   async function hostView(): Promise<HostView> {
@@ -311,6 +318,7 @@ export async function createApp(opts: AppOptions) {
     return {
       hasKey: !!db.secrets.elevenLabsKey, enabled: h.enabled, voiceId: h.voiceId, voiceName: h.voiceName,
       modelId: h.modelId, models: MODELS,
+      avatarImageUrl: h.avatarImage ? await videos.playbackUrl(h.avatarImage).catch(() => null) : null,
       items: await Promise.all(targets().map(([k, t]) => hostItem(k, t))),
     };
   }
@@ -388,11 +396,91 @@ export async function createApp(opts: AppOptions) {
       const t = findTarget(key);
       const old = t.clip.audio;
       t.clip.audio = { path: objectPath, text: t.clip.text.trim() === text ? t.clip.text : text, voiceId, modelId, at: now() };
+      const oldAvatar = t.clip.avatar;
+      t.clip.avatar = null; // it lip-syncs the old audio
+      await t.save();
+      if (old) await removeOwnVideo(old.path).catch(() => undefined);
+      if (oldAvatar) await removeOwnVideo(oldAvatar.path).catch(() => undefined);
+      return hostItem(key, t);
+    });
+    res.json(item);
+  }));
+
+  // Avatar videos: lip-synced clips of the host, made outside the app (e.g. HeyGen in ElevenLabs).
+  const AVATAR_MAX = 30 * 1024 * 1024;
+  async function attachAvatar(key: string, data: Buffer, audioAt: number) {
+    if (data.length < 1000 || data.length > AVATAR_MAX) throw new RuleError('The video must be an MP4 under 30 MB.', 400);
+    // MP4 files carry an 'ftyp' box near the start.
+    if (data.subarray(4, 8).toString('latin1') !== 'ftyp') throw new RuleError('That file is not an MP4 video.', 400);
+    const objectPath = `avatar/${key.replace(/[^a-z0-9]+/gi, '-')}-${now()}.mp4`;
+    await videos.putObject(objectPath, data, 'video/mp4');
+    return mutate(async () => {
+      const t = findTarget(key);
+      if (t.clip.audio?.at !== audioAt) {
+        await removeOwnVideo(objectPath).catch(() => undefined);
+        throw new RuleError('The voice for this announcement changed while uploading. Make the video again.', 409);
+      }
+      const old = t.clip.avatar;
+      t.clip.avatar = { path: objectPath, audioAt, at: now() };
+      await t.save();
+      if (old) await removeOwnVideo(old.path).catch(() => undefined);
+      return hostItem(key, t);
+    });
+  }
+  const audioAtFor = (key: string) => {
+    const a = findTarget(key).clip.audio;
+    if (!a) throw new RuleError('Make the voice audio for this announcement first: the video must lip-sync to it.', 400);
+    return a.at;
+  };
+
+  /** Fetch a finished video from a link (e.g. the signed download URL of a HeyGen render). */
+  api.post('/admin/host/avatar', wrap(async (req, res) => {
+    const key = String(req.body?.target ?? '');
+    const audioAt = audioAtFor(key);
+    let url: URL;
+    try { url = new URL(String(req.body?.url ?? '')); } catch { throw new RuleError('Give a link to the video.', 400); }
+    if (url.protocol !== 'https:') throw new RuleError('The link must start with https://', 400);
+    const r = await fetch(url, { signal: AbortSignal.timeout(60_000) }).catch(() => null);
+    if (!r?.ok) throw new RuleError(`Could not download the video${r ? ` (HTTP ${r.status})` : ''}.`, 502);
+    if (Number(r.headers.get('content-length') ?? 0) > AVATAR_MAX) throw new RuleError('The video must be under 30 MB.', 400);
+    res.json(await attachAvatar(key, Buffer.from(await r.arrayBuffer()), audioAt));
+  }));
+
+  /** Upload a video file straight from the admin page (body: the MP4 bytes). */
+  api.post('/admin/host/avatar/:target', express.raw({ type: () => true, limit: AVATAR_MAX }), wrap(async (req, res) => {
+    const key = String(req.params.target);
+    const audioAt = audioAtFor(key);
+    res.json(await attachAvatar(key, Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0), audioAt));
+  }));
+
+  api.delete('/admin/host/avatar/:target', wrap(async (req, res) => {
+    const key = String(req.params.target);
+    const item = await mutate(async () => {
+      const t = findTarget(key);
+      const old = t.clip.avatar;
+      t.clip.avatar = null;
       await t.save();
       if (old) await removeOwnVideo(old.path).catch(() => undefined);
       return hostItem(key, t);
     });
     res.json(item);
+  }));
+
+  /** The host's picture (body: PNG/JPEG bytes). Shown in the admin as the source for avatar videos. */
+  api.put('/admin/host/avatar-image', express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: '15mb' }), wrap(async (req, res) => {
+    const data = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    if (data.length < 100) throw new RuleError('Upload a PNG or JPEG picture.', 400);
+    const type = String(req.get('content-type'));
+    const ext = type.includes('png') ? 'png' : type.includes('webp') ? 'webp' : 'jpg';
+    const objectPath = `avatar/host-picture-${now()}.${ext}`;
+    await videos.putObject(objectPath, data, type);
+    await mutate(async () => {
+      const old = db.host.avatarImage;
+      db.host.avatarImage = objectPath;
+      await store.saveHost(db.host);
+      if (old) await removeOwnVideo(old).catch(() => undefined);
+    });
+    res.json(await hostView());
   }));
 
   // Setup --------------------------------------------------------------------------------------
@@ -510,7 +598,10 @@ export async function createApp(opts: AppOptions) {
       sortedRaces(db).forEach((x, i) => { x.order = i + 1; });
       await Promise.all([store.deleteRace(r.id), ...db.races.map((x) => store.saveRace(x))]);
       if (r.video) await removeOwnVideo(r.video.objectPath).catch(() => undefined);
-      for (const c of Object.values(r.host ?? {})) if (c.audio) await removeOwnVideo(c.audio.path).catch(() => undefined);
+      for (const c of Object.values(r.host ?? {})) {
+        if (c.audio) await removeOwnVideo(c.audio.path).catch(() => undefined);
+        if (c.avatar) await removeOwnVideo(c.avatar.path).catch(() => undefined);
+      }
     });
     res.json({ ok: true });
   }));

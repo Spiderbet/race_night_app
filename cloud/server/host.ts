@@ -28,6 +28,12 @@ export function clipStatus(clip: Clip | undefined, host: HostSettings): ClipStat
   return a.text === clip.text && a.voiceId === host.voiceId && a.modelId === host.modelId ? 'ready' : 'stale';
 }
 
+/** Whether the clip's avatar video was lip-synced to the audio it has now. */
+export function avatarStatus(clip: Clip | undefined): 'none' | 'ready' | 'stale' {
+  if (!clip?.avatar) return 'none';
+  return clip.audio && clip.avatar.audioAt === clip.audio.at ? 'ready' : 'stale';
+}
+
 // ---- drafting -------------------------------------------------------------------------------
 const WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 

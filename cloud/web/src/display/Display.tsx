@@ -56,18 +56,27 @@ export function Display() {
   );
 }
 
-/** Virtual Host: plays each new announcement cue once, in order. Stops when the race video starts. */
+/** Virtual Host: plays each new announcement cue once, in order. A clip with an avatar video shows the
+ *  host on screen (the video carries the sound); he slides in, speaks, and slides away when done.
+ *  Clips without a video are voice only. Stops when the race video starts. */
 function HostVoice({ state, started, offset }: { state: DisplayState; started: boolean; offset: MutableRefObject<number> }) {
   const audio = useRef<HTMLAudioElement | null>(null);
+  const video = useRef<HTMLVideoElement | null>(null);
   const lastId = useRef<number | null>(null);
+  const run = useRef(0); // bumps on every stop so stale callbacks do nothing
   const [speaking, setSpeaking] = useState(false);
+  const [onScreen, setOnScreen] = useState(false);
   const cue = state.host?.enabled ? state.host.cue : null;
   const racing = state.phase === 'racing';
 
   const stop = () => {
+    run.current++;
     const a = audio.current;
     if (a) { a.onended = null; a.onerror = null; a.pause(); a.removeAttribute('src'); a.load(); }
+    const v = video.current;
+    if (v) { v.onended = null; v.onerror = null; v.pause(); }
     setSpeaking(false);
+    setOnScreen(false);
   };
 
   useEffect(() => {
@@ -79,14 +88,39 @@ function HostVoice({ state, started, offset }: { state: DisplayState; started: b
     if (!started || !cue.urls.length || age > 30_000) return;
     audio.current ??= new Audio();
     const a = audio.current;
+    const me = run.current;
     let i = 0;
     const next = () => {
-      if (i >= cue.urls.length) { setSpeaking(false); return; }
-      a.src = cue.urls[i++];
-      a.play().then(() => setSpeaking(true)).catch(() => next());
+      if (me !== run.current) return;
+      if (i >= cue.urls.length) { setSpeaking(false); setOnScreen(false); return; }
+      const src = cue.urls[i];
+      const vid = cue.videos?.[i] ?? null;
+      i++;
+      const v = video.current;
+      if (vid && v) {
+        const fallback = () => { // the video would not play: say it with the voice instead
+          if (me !== run.current) return;
+          v.onended = null; v.onerror = null;
+          playAudio(src);
+        };
+        v.onended = next;
+        v.onerror = fallback;
+        v.src = vid;
+        v.currentTime = 0;
+        setSpeaking(false);
+        setOnScreen(true);
+        v.play().catch(fallback);
+      } else {
+        setOnScreen(false);
+        playAudio(src);
+      }
     };
-    a.onended = next;
-    a.onerror = next;
+    const playAudio = (src: string) => {
+      a.onended = next;
+      a.onerror = next;
+      a.src = src;
+      a.play().then(() => { if (me === run.current) setSpeaking(true); }).catch(next);
+    };
     next();
   }, [cue?.id, started]);
 
@@ -94,7 +128,15 @@ function HostVoice({ state, started, offset }: { state: DisplayState; started: b
   useEffect(() => { if (!state.host?.enabled) stop(); }, [state.host?.enabled]);
   useEffect(() => () => stop(), []);
 
-  return speaking ? <div className="host-speaking" aria-hidden><i /><i /><i /><i /></div> : null;
+  return (
+    <>
+      <div className={`host-avatar ${onScreen ? 'in' : ''}`} aria-hidden>
+        <video ref={video} playsInline preload="auto" />
+        <div className="host-avatar-tag">Your host</div>
+      </div>
+      {speaking && !onScreen && <div className="host-speaking" aria-hidden><i /><i /><i /><i /></div>}
+    </>
+  );
 }
 
 function Screen({ state, offset }: { state: DisplayState; offset: MutableRefObject<number> }) {

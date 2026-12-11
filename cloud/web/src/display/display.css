@@ -216,5 +216,21 @@ html, body, #root { height: 100%; overflow: hidden; background: #000; }
 .host-speaking i:nth-child(2) { animation-delay: .15s; }
 .host-speaking i:nth-child(3) { animation-delay: .3s; }
 .host-speaking i:nth-child(4) { animation-delay: .45s; }
+/* Avatar host: pops up bottom-right while he speaks, slides away when done. */
+.host-avatar {
+  position: absolute; right: 48px; bottom: 120px; z-index: 85; width: 400px; aspect-ratio: 4 / 5;
+  border: 8px solid var(--shadow); background: var(--shadow); box-shadow: 16px 16px 0 var(--shadow);
+  outline: 6px solid var(--pool); outline-offset: -14px;
+  transform: translateX(560px) rotate(6deg); opacity: 0;
+  transition: transform .6s cubic-bezier(.2, 1.4, .4, 1), opacity .3s;
+  pointer-events: none;
+}
+.host-avatar.in { transform: none; opacity: 1; }
+.host-avatar:not(.in) { transition: transform .45s ease-in, opacity .45s ease-in .1s; }
+.host-avatar video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.host-avatar-tag {
+  position: absolute; left: -8px; bottom: 26px; padding: 8px 18px; background: var(--pool); color: var(--pool-fg);
+  border: 4px solid var(--shadow); font: 700 26px var(--mono); text-transform: uppercase; letter-spacing: 2px;
+}
 @keyframes hostbar { 0%, 100% { height: 6px; } 50% { height: 20px; } }
 

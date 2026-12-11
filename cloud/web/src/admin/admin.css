@@ -250,3 +250,14 @@ h3 { font-size: 22px; font-weight: 800; display: flex; align-items: baseline; ga
 .till-sales table { width: 100%; border-collapse: collapse; }
 .till-sales td { padding: 8px 6px; border-bottom: 2px solid var(--paper); vertical-align: middle; }
 .till-sales td .saddle, .till-sales td svg { vertical-align: middle; }
+
+/* Host on screen (avatar videos) */
+.avatar-row { align-items: center; }
+.avatar-pic { width: 72px; height: 90px; object-fit: cover; border: 3px solid var(--ink, #1B0E0E); border-radius: 6px; flex: none; }
+.empty-pic { display: grid; place-items: center; font: 700 10px var(--mono); text-transform: uppercase; text-align: center; color: var(--muted); }
+.video-chip { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 999px; background: #0B6E3A; color: #fff; }
+.video-chip.stale { background: #b45309; }
+.avatar-preview { display: block; width: 240px; aspect-ratio: 4 / 5; object-fit: cover; margin: 8px 0; border-radius: 8px; background: #000; }
+.script-actions .spacer { flex: 1; }
+label.btn { display: inline-flex; align-items: center; cursor: pointer; }
+label.btn.disabled { opacity: .45; pointer-events: none; }
