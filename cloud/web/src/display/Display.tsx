@@ -66,6 +66,7 @@ function HostVoice({ state, started, offset }: { state: DisplayState; started: b
   const run = useRef(0); // bumps on every stop so stale callbacks do nothing
   const [speaking, setSpeaking] = useState(false);
   const [onScreen, setOnScreen] = useState(false);
+  const [cutout, setCutout] = useState(false); // transparent (WebM) video: the host stands on the screen itself
   const cue = state.host?.enabled ? state.host.cue : null;
   const racing = state.phase === 'racing';
 
@@ -107,6 +108,7 @@ function HostVoice({ state, started, offset }: { state: DisplayState; started: b
         v.onerror = fallback;
         v.src = vid;
         v.currentTime = 0;
+        setCutout(/\.webm$/i.test(new URL(vid, location.href).pathname));
         setSpeaking(false);
         setOnScreen(true);
         v.play().catch(fallback);
@@ -130,7 +132,7 @@ function HostVoice({ state, started, offset }: { state: DisplayState; started: b
 
   return (
     <>
-      <div className={`host-avatar ${onScreen ? 'in' : ''}`} aria-hidden>
+      <div className={`host-avatar ${cutout ? 'cutout' : ''} ${onScreen ? 'in' : ''}`} aria-hidden>
         <video ref={video} playsInline preload="auto" />
         <div className="host-avatar-tag">Your host</div>
       </div>

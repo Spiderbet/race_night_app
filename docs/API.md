@@ -143,8 +143,16 @@ text-to-speech API (default model `eleven_v4`, which acts out `[excited]`-style 
 * `PUT /api/admin/host/script` with `{ target, text }` or `{ target, redraft: true }`.
 * `POST /api/admin/host/generate` with `{ target }` makes the MP3 (stored under `audio/` in the media bucket).
 * `POST /api/control/announce` with `{ action: "replay" | "stop" }` (POS and admin).
+* Host on screen (avatar videos, made outside the app, e.g. HeyGen Avatar 6 in ElevenLabs):
+  * `PUT /api/admin/host/avatar-image` with the PNG/JPEG bytes as the body: the host picture (`avatarImageUrl` in the view).
+  * `POST /api/admin/host/avatar/:target` with the MP4 bytes as the body (max 30 MB), or
+    `POST /api/admin/host/avatar` with `{ target, url }` to have the server download it from an https link.
+  * `DELETE /api/admin/host/avatar/:target`.
+  * A video is tied to the audio it was made from: items report `avatar` (`none|ready|stale`) and `videoUrl`.
+    Making the audio again removes the video.
 
-Cues: when the phase moves forward, the server sets `state.host.cue = { id, at, urls }`.
+Cues: when the phase moves forward, the server sets `state.host.cue = { id, at, urls, videos }`, where `videos[i]`
+is the avatar video for `urls[i]` or null. The TV plays a video (with its sound) in place of the audio, showing the host.
 Betting (from welcome) plays welcome + runners; betting (next race) plays runners; closed plays "betting closed";
 result plays the winner; finale plays goodnight. Going back, or starting the race video, stops the host.
 The TV plays a cue once, when its `id` changes, and ignores cues older than 30 seconds (so a page reload stays quiet).

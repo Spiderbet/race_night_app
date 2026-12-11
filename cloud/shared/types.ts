@@ -88,6 +88,9 @@ export interface HostSettings {
   finale: Clip;
   /** Object path of the host's picture (the source image for avatar videos). */
   avatarImage?: string | null;
+  /** Shared clips (object paths) played around the avatar videos: the host walking on, and off again. */
+  walkOn?: string | null;
+  walkOff?: string | null;
 }
 
 export type ClipStatus = 'empty' | 'missing' | 'stale' | 'ready';
@@ -110,6 +113,8 @@ export interface HostView {
   modelId: string;
   models: { id: string; name: string }[];
   avatarImageUrl: string | null;
+  walkOnUrl: string | null;
+  walkOffUrl: string | null;
   items: HostItem[];
 }
 export interface HostVoice {
@@ -171,7 +176,14 @@ export interface DisplayState {
   totals: { tickets: number; newMoney: number; charity: number; paidOut: number };
   /** Virtual Host: the TV plays `cue.urls` in order whenever `cue.id` changes (empty = stop).
    *  `videos[i]`, when set, is a lip-synced avatar video of `urls[i]`, played (with its sound) instead. */
-  host: { enabled: boolean; cue: { id: number; at: number; urls: string[]; videos?: (string | null)[] } | null };
+  host: {
+    enabled: boolean;
+    cue: {
+      id: number; at: number; urls: string[]; videos?: (string | null)[];
+      /** Played (silently) before and after each run of avatar videos. */
+      walkOn?: string | null; walkOff?: string | null;
+    } | null;
+  };
 }
 
 export interface AdminRace extends Omit<Race, 'video'> {

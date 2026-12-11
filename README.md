@@ -37,6 +37,10 @@ when idle and keeps its state in Firestore and its videos in Cloud Storage.
    (model *Eleven v4*), check the drafted scripts, tap **Make all audio**, then switch the host **ON**. The TV then
    announces the welcome, the runners for each race, "betting closed", the winner and goodnight by itself as you
    step through the night. *Replay announcement* and *Stop announcement* are in the POS menu (⋮) and on the Live tab.
+   **Host on screen** (optional): upload the host's picture in Host step 4, then give announcements a lip-synced MP4
+   (made in ElevenLabs with *HeyGen Avatar 6 Turbo* from that picture and the announcement's audio, then *Video Background Removal* for a transparent WebM) with *Add host video*.
+   On the TV he slides in bottom-right while he speaks and slides away when done. Making an announcement's audio again
+   removes its video, since the lips would no longer match, so finish the scripts before making videos.
 2. **Settings**: pick the *Christmas* theme, check the title and charity %.
 3. **TV**: open `/display` on the TV's browser and click (or press OK) once. That starts it full screen
    with sound. After that there are no on-screen controls. For a laptop plugged into the TV, kiosk mode skips the click:

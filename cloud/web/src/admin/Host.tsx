@@ -217,7 +217,7 @@ function ScriptCard({ it, canMake, busyAll, onChange }: {
 
   const uploadVideo = async (f: File) => {
     setBusy('video');
-    try { onChange(await apiBytes<HostItem>('POST', `/admin/host/avatar/${encodeURIComponent(it.target)}`, f, 'video/mp4')); toast('Video added', 'ok'); }
+    try { onChange(await apiBytes<HostItem>('POST', `/admin/host/avatar/${encodeURIComponent(it.target)}`, f, f.type || 'video/mp4')); toast('Video added', 'ok'); }
     catch (e) { toast((e as Error).message); }
     finally { setBusy(''); }
   };
@@ -260,7 +260,7 @@ function ScriptCard({ it, canMake, busyAll, onChange }: {
         {it.url && (
           <label className={`btn btn-sm btn-ghost ${busy || busyAll ? 'disabled' : ''}`}>
             {busy === 'video' ? 'Uploading…' : it.videoUrl ? 'Replace video' : 'Add host video'}
-            <input type="file" accept="video/mp4" hidden disabled={!!busy || busyAll}
+            <input type="file" accept="video/mp4,video/webm" hidden disabled={!!busy || busyAll}
               onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) uploadVideo(f); }} />
           </label>
         )}

@@ -101,7 +101,12 @@ export async function createApp(opts: AppOptions) {
       const sign = (p: string | null) => (p ? videos.playbackUrl(p).catch(() => null) : Promise.resolve(null));
       const parts = await Promise.all(cue.parts.map(async (p) => ({ audio: await sign(p.audio), video: await sign(p.video) })));
       const ok = parts.filter((p): p is { audio: string; video: string | null } => !!p.audio);
-      s.host.cue = { id: cue.id, at: cue.at, urls: ok.map((p) => p.audio), videos: ok.map((p) => p.video) };
+      const anyVideo = ok.some((p) => p.video);
+      s.host.cue = {
+        id: cue.id, at: cue.at, urls: ok.map((p) => p.audio), videos: ok.map((p) => p.video),
+        walkOn: anyVideo ? await sign(db.host.walkOn ?? null) : null,
+        walkOff: anyVideo ? await sign(db.host.walkOff ?? null) : null,
+      };
     }
     return s;
   }
@@ -319,6 +324,8 @@ export async function createApp(opts: AppOptions) {
       hasKey: !!db.secrets.elevenLabsKey, enabled: h.enabled, voiceId: h.voiceId, voiceName: h.voiceName,
       modelId: h.modelId, models: MODELS,
       avatarImageUrl: h.avatarImage ? await videos.playbackUrl(h.avatarImage).catch(() => null) : null,
+      walkOnUrl: h.walkOn ? await videos.playbackUrl(h.walkOn).catch(() => null) : null,
+      walkOffUrl: h.walkOff ? await videos.playbackUrl(h.walkOff).catch(() => null) : null,
       items: await Promise.all(targets().map(([k, t]) => hostItem(k, t))),
     };
   }
@@ -408,12 +415,19 @@ export async function createApp(opts: AppOptions) {
 
   // Avatar videos: lip-synced clips of the host, made outside the app (e.g. HeyGen in ElevenLabs).
   const AVATAR_MAX = 30 * 1024 * 1024;
+  /** Checks and stores an avatar video; returns its object path. */
+  async function storeAvatarVideo(name: string, data: Buffer) {
+    if (data.length < 1000 || data.length > AVATAR_MAX) throw new RuleError('The video must be under 30 MB.', 400);
+    // MP4 carries an 'ftyp' box near the start; WebM (which can be transparent) starts with the EBML magic.
+    const kind = data.subarray(4, 8).toString('latin1') === 'ftyp' ? 'mp4'
+      : data.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3])) ? 'webm' : null;
+    if (!kind) throw new RuleError('That file is not an MP4 or WebM video.', 400);
+    const objectPath = `avatar/${name.replace(/[^a-z0-9]+/gi, '-')}-${now()}.${kind}`;
+    await videos.putObject(objectPath, data, `video/${kind}`);
+    return objectPath;
+  }
   async function attachAvatar(key: string, data: Buffer, audioAt: number) {
-    if (data.length < 1000 || data.length > AVATAR_MAX) throw new RuleError('The video must be an MP4 under 30 MB.', 400);
-    // MP4 files carry an 'ftyp' box near the start.
-    if (data.subarray(4, 8).toString('latin1') !== 'ftyp') throw new RuleError('That file is not an MP4 video.', 400);
-    const objectPath = `avatar/${key.replace(/[^a-z0-9]+/gi, '-')}-${now()}.mp4`;
-    await videos.putObject(objectPath, data, 'video/mp4');
+    const objectPath = await storeAvatarVideo(key, data);
     return mutate(async () => {
       const t = findTarget(key);
       if (t.clip.audio?.at !== audioAt) {
@@ -464,6 +478,33 @@ export async function createApp(opts: AppOptions) {
       return hostItem(key, t);
     });
     res.json(item);
+  }));
+
+  /** The shared walk-on / walk-off clips (body: the video bytes). */
+  const walkField = (which: string) => {
+    if (which !== 'on' && which !== 'off') throw new RuleError('Use "on" or "off".', 404);
+    return which === 'on' ? 'walkOn' as const : 'walkOff' as const;
+  };
+  api.post('/admin/host/walk/:which', express.raw({ type: () => true, limit: AVATAR_MAX }), wrap(async (req, res) => {
+    const field = walkField(String(req.params.which));
+    const objectPath = await storeAvatarVideo(field, Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0));
+    await mutate(async () => {
+      const old = db.host[field];
+      db.host[field] = objectPath;
+      await store.saveHost(db.host);
+      if (old) await removeOwnVideo(old).catch(() => undefined);
+    });
+    res.json(await hostView());
+  }));
+  api.delete('/admin/host/walk/:which', wrap(async (req, res) => {
+    const field = walkField(String(req.params.which));
+    await mutate(async () => {
+      const old = db.host[field];
+      db.host[field] = null;
+      await store.saveHost(db.host);
+      if (old) await removeOwnVideo(old).catch(() => undefined);
+    });
+    res.json(await hostView());
   }));
 
   /** The host's picture (body: PNG/JPEG bytes). Shown in the admin as the source for avatar videos. */
