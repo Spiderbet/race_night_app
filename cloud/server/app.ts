@@ -413,6 +413,33 @@ export async function createApp(opts: AppOptions) {
     res.json(item);
   }));
 
+  /**
+   * Upload ready-made voice audio for an announcement (body: MP3 bytes) in place of generating it,
+   * e.g. to put back the exact audio an existing host video lip-syncs to.
+   */
+  api.put('/admin/host/audio/:target', express.raw({ type: () => true, limit: '10mb' }), wrap(async (req, res) => {
+    const key = String(req.params.target);
+    findTarget(key);
+    const data = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    // MP3: an ID3 tag, or straight into an MPEG audio frame (11 sync bits).
+    const mp3 = data.subarray(0, 3).toString('latin1') === 'ID3' || (data[0] === 0xff && (data[1] & 0xe0) === 0xe0);
+    if (data.length < 1000 || !mp3) throw new RuleError('That file is not an MP3.', 400);
+    const objectPath = `audio/${key.replace(/[^a-z0-9]+/gi, '-')}-${now()}.mp3`;
+    await videos.putObject(objectPath, data, 'audio/mpeg');
+    const item = await mutate(async () => {
+      const t = findTarget(key);
+      const old = t.clip.audio;
+      const oldAvatar = t.clip.avatar;
+      t.clip.audio = { path: objectPath, text: t.clip.text, voiceId: db.host.voiceId ?? 'uploaded', modelId: db.host.modelId, at: now() };
+      t.clip.avatar = null; // it lip-syncs the old audio
+      await t.save();
+      if (old) await removeOwnVideo(old.path).catch(() => undefined);
+      if (oldAvatar) await removeOwnVideo(oldAvatar.path).catch(() => undefined);
+      return hostItem(key, t);
+    });
+    res.json(item);
+  }));
+
   // Avatar videos: lip-synced clips of the host, made outside the app (e.g. HeyGen in ElevenLabs).
   const AVATAR_MAX = 30 * 1024 * 1024;
   /** Checks and stores an avatar video; returns its object path. */

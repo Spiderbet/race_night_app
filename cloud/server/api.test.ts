@@ -196,6 +196,18 @@ test('API: Virtual Host drafts scripts, generates audio and cues the TV', async 
     // A new voice take drops the video, which lip-synced the old audio.
     const regen = await call('POST', '/admin/host/generate', { target: `${race.id}:intro` });
     assert.equal(regen.json.avatar, 'none');
+    // Uploaded audio stands in for a generated take (e.g. the audio an existing video was made from).
+    const putAudio = async (target: string, data: Buffer) => {
+      const r = await fetch(`${base}/admin/host/audio/${encodeURIComponent(target)}`, {
+        method: 'PUT', headers: { 'Content-Type': 'audio/mpeg', Authorization: `Bearer ${token}` }, body: new Uint8Array(data),
+      });
+      return { status: r.status, json: await r.json() };
+    };
+    assert.equal((await putAudio(`${race.id}:closed`, Buffer.alloc(3000))).status, 400); // not an MP3
+    const ua = await putAudio(`${race.id}:closed`, Buffer.concat([Buffer.from('ID3'), Buffer.alloc(3000)]));
+    assert.equal(ua.status, 200, JSON.stringify(ua.json));
+    assert.equal(ua.json.status, 'ready');
+    assert.equal((await upload(`${race.id}:closed`, mp4)).json.avatar, 'ready');
     await call('PUT', '/admin/host', { enabled: false });
     assert.equal((await call('POST', '/control/announce', { action: 'replay' })).status, 409);
   } finally {

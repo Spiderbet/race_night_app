@@ -142,6 +142,8 @@ text-to-speech API (default model `eleven_v4`, which acts out `[excited]`-style 
 * `GET /api/admin/host/voices[?all=1]` lists the account's cloned and professional voices (or all of them).
 * `PUT /api/admin/host/script` with `{ target, text }` or `{ target, redraft: true }`.
 * `POST /api/admin/host/generate` with `{ target }` makes the MP3 (stored under `audio/` in the media bucket).
+* `PUT /api/admin/host/audio/:target` with MP3 bytes as the body (max 10 MB) uses that audio instead of generating it,
+  e.g. to put back the audio an existing host video lip-syncs to.
 * `POST /api/control/announce` with `{ action: "replay" | "stop" }` (POS and admin).
 * Host on screen (avatar videos, made outside the app, e.g. HeyGen Avatar 6 in ElevenLabs):
   * `PUT /api/admin/host/avatar-image` with the PNG/JPEG bytes as the body: the host picture (`avatarImageUrl` in the view).
