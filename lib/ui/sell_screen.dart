@@ -32,6 +32,22 @@ enum _MenuAction { tickets, reprint, replayHost, stopHost, refresh, signOut }
 class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
   final ValueNotifier<AdminOverview?> _overview = ValueNotifier(null);
   Timer? _timer;
+
+  /// Ticket counts per runner are hidden from anyone looking at the till; the
+  /// eye button shows them for a few seconds.
+  bool _showTickets = false;
+  Timer? _hideTicketsTimer;
+
+  void _toggleTickets() {
+    _hideTicketsTimer?.cancel();
+    setState(() => _showTickets = !_showTickets);
+    if (_showTickets) {
+      _hideTicketsTimer = Timer(const Duration(seconds: 10), () {
+        if (mounted) setState(() => _showTickets = false);
+      });
+    }
+  }
+
   bool _fetching = false;
   bool _offline = false;
   String? _loadError;
@@ -58,6 +74,7 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _hideTicketsTimer?.cancel();
     _overview.dispose();
     super.dispose();
   }
@@ -396,6 +413,13 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
               padding: const EdgeInsets.only(right: 4),
               child: Center(child: PhaseBadge(ov.phase)),
             ),
+          IconButton(
+            tooltip: _showTickets
+                ? 'Hide tickets per runner'
+                : 'Show tickets per runner',
+            onPressed: _toggleTickets,
+            icon: Icon(_showTickets ? Icons.visibility : Icons.visibility_off),
+          ),
           PopupMenuButton<_MenuAction>(
             tooltip: 'More',
             onSelected: _onMenu,
@@ -468,6 +492,7 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
             busyRunner: _sellingRunner,
             winner: winner,
             onTap: _sell,
+            showTickets: _showTickets,
           );
 
     const pad = EdgeInsets.fromLTRB(12, 10, 12, 10);

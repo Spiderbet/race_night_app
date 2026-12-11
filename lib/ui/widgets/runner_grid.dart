@@ -18,6 +18,7 @@ class RunnerGrid extends StatelessWidget {
     this.winner,
     this.onTap,
     this.gap = 10,
+    this.showTickets = true,
   });
 
   final List<RunnerState> runners;
@@ -31,6 +32,9 @@ class RunnerGrid extends StatelessWidget {
   final int? winner;
   final ValueChanged<RunnerState>? onTap;
   final double gap;
+
+  /// Per-runner ticket counts give away the odds, so the till hides them unless asked.
+  final bool showTickets;
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +59,7 @@ class RunnerGrid extends StatelessWidget {
                             enabled: enabled && busyRunner == null,
                             busy: busyRunner == rows[r][c].number,
                             isWinner: winner == rows[r][c].number,
+                            showTickets: showTickets,
                             onTap: onTap == null
                                 ? null
                                 : () => onTap!(rows[r][c]),
@@ -79,9 +84,11 @@ class RunnerTile extends StatelessWidget {
     this.busy = false,
     this.isWinner = false,
     this.onTap,
+    this.showTickets = true,
   });
 
   final RunnerState runner;
+  final bool showTickets;
   final bool enabled;
   final bool busy;
   final bool isWinner;
@@ -188,9 +195,13 @@ class RunnerTile extends StatelessWidget {
                               ),
                               const SizedBox(width: 6),
                             ],
-                            _Chip(text: '${runner.tickets} TKT', color: RN.ink),
+                            if (showTickets)
+                              _Chip(
+                                text: '${runner.tickets} TKT',
+                                color: RN.ink,
+                              ),
                             if (isWinner) ...[
-                              const SizedBox(width: 4),
+                              if (showTickets) const SizedBox(width: 4),
                               const _Chip(text: 'WINNER', color: RN.red),
                             ],
                           ],

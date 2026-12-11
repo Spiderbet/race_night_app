@@ -340,6 +340,23 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('ticket counts only show when asked', (tester) async {
+      final runners = AdminOverview.fromJson(overviewJson()).race!.runners;
+      Widget grid(bool show) => MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 360,
+                height: 480,
+                child: RunnerGrid(runners: runners, columns: 2, showTickets: show),
+              ),
+            ),
+          );
+      await tester.pumpWidget(grid(false));
+      expect(find.textContaining('TKT'), findsNothing);
+      await tester.pumpWidget(grid(true));
+      expect(find.textContaining('TKT'), findsWidgets);
+    });
+
     testWidgets('disabled grid ignores taps', (tester) async {
       final runners = AdminOverview.fromJson(overviewJson()).race!.runners;
       final tapped = <int>[];

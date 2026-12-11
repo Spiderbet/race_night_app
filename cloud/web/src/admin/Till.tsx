@@ -54,6 +54,13 @@ export function Till({ ov, refresh }: { ov: Overview; refresh: () => Promise<voi
   const [flash, setFlash] = useState<{ text: string; ok: boolean; n: number } | null>(null);
   const [failed, setFailed] = useState<{ runner: number; count: number; clientId: string; error: string } | null>(null);
   const [stepping, setStepping] = useState(false);
+  // Per-runner counts give away the odds: hidden unless the operator peeks (auto-hides after 10s).
+  const [showTickets, setShowTickets] = useState(false);
+  useEffect(() => {
+    if (!showTickets) return;
+    const t = setTimeout(() => setShowTickets(false), 10_000);
+    return () => clearTimeout(t);
+  }, [showTickets]);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   const race = ov.races.find((r) => r.id === ov.currentRaceId) ?? null;
@@ -213,6 +220,10 @@ export function Till({ ov, refresh }: { ov: Overview; refresh: () => Promise<voi
               <button key={n} className={`btn btn-sm ${qty === n ? 'on' : ''}`} onClick={() => setQty(n)}>{n}</button>
             ))}
           </div>
+          <button className={`btn btn-sm till-peek ${showTickets ? 'on' : ''}`} onClick={() => setShowTickets((v) => !v)}
+            title={showTickets ? 'Hide tickets per runner' : 'Show tickets per runner for 10 seconds'}>
+            {showTickets ? '🙈 Hide tickets' : '👁 Show tickets'}
+          </button>
           <button className="btn btn-hot btn-lg" disabled={stepping || ov.phase === 'finale' || !ov.races.length} onClick={step}>
             {nextLabel(ov.phase, pendingRaces > 0)} →
           </button>
@@ -233,7 +244,7 @@ export function Till({ ov, refresh }: { ov: Overview; refresh: () => Promise<voi
               <kbd>{r.number}</kbd>
               <SaddleCloth n={r.number} size={64} />
               <span className="till-runner-name">{r.name}</span>
-              <span className="till-runner-count mono">{(() => { const n = race?.units[r.number] ?? 0; return `${n} ticket${n === 1 ? '' : 's'}`; })()}</span>
+              {showTickets && <span className="till-runner-count mono">{(() => { const n = race?.units[r.number] ?? 0; return `${n} ticket${n === 1 ? '' : 's'}`; })()}</span>}
             </button>
           ))}
         </div>
