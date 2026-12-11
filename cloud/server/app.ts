@@ -85,6 +85,13 @@ export async function createApp(opts: AppOptions) {
     setCue(forward ? clipsFor(db.meta.phase, prev) : []);
   }
 
+  /** What the TV (and anyone with the link) sees: while betting is open, per-runner ticket counts
+   *  are hidden so nobody can work out the odds. Totals stay. The POS and admin use `state()`. */
+  async function publicState(): Promise<DisplayState> {
+    const s = await state();
+    if (s.phase === 'betting' && s.race) s.race = { ...s.race, runners: s.race.runners.map((r) => ({ ...r, tickets: 0 })) };
+    return s;
+  }
   async function state(): Promise<DisplayState> {
     const s = displayState(db, now(), await videoUrlFor(currentRace(db)));
     if (db.host.enabled && cue) {
@@ -98,7 +105,7 @@ export async function createApp(opts: AppOptions) {
   let lastPayload = '';
   async function broadcast() {
     if (!clients.size) return;
-    const payload = JSON.stringify(await state());
+    const payload = JSON.stringify(await publicState());
     lastPayload = payload;
     for (const res of clients) res.write(`event: state\ndata: ${payload}\n\n`);
   }
@@ -140,7 +147,7 @@ export async function createApp(opts: AppOptions) {
 
   // ---- public (TV) ------------------------------------------------------------------------
   app.get('/api/public/state', wrap(async (_req, res) => {
-    res.set('Cache-Control', 'no-store').json(await state());
+    res.set('Cache-Control', 'no-store').json(await publicState());
   }));
 
   app.get('/api/public/stream', wrap(async (req, res) => {
@@ -150,7 +157,7 @@ export async function createApp(opts: AppOptions) {
       Connection: 'keep-alive',
       'X-Accel-Buffering': 'no',
     });
-    res.write(`retry: 2000\nevent: state\ndata: ${JSON.stringify(await state())}\n\n`);
+    res.write(`retry: 2000\nevent: state\ndata: ${JSON.stringify(await publicState())}\n\n`);
     clients.add(res);
     const ping = setInterval(() => res.write(`: ping ${now()}\n\n`), 20_000);
     req.on('close', () => { clearInterval(ping); clients.delete(res); });

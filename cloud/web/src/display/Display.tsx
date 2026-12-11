@@ -160,13 +160,15 @@ function PoolBlock({ race }: { race: DisplayRace }) {
   );
 }
 
-/** While betting is open the TV shows how many bets are on, never the money. */
+/** While betting is open the TV shows the total bets and the pool, never anything per runner. */
 function BetsBlock({ race }: { race: DisplayRace }) {
   const n = useCountUp(race.tickets, 500);
+  const pool = useCountUp(race.net, 700);
   return (
     <div className="pool pool-bets">
       <span className="pool-label">Bets placed</span>
       <span className="pool-value mono">{Math.round(n)}</span>
+      <span className="pool-sub mono">Pool {money(pool)}</span>
     </div>
   );
 }
@@ -203,12 +205,6 @@ function Board({ state, race, reveal }: { state: DisplayState; race: DisplayRace
           <div className="runner" key={r.number} style={{ '--i': i } as CSSProperties}>
             <SaddleCloth n={r.number} size={118} />
             <div className="runner-name">{r.name}</div>
-            {!reveal && (
-              <div className={`bets-count ${r.tickets ? '' : 'bets-zero'}`} key={r.tickets}>
-                <span className="bets-n mono">{r.tickets}</span>
-                <span className="bets-label">{r.tickets === 1 ? 'bet' : 'bets'}</span>
-              </div>
-            )}
             {reveal && (
               <div className={`pays ${r.pays === null ? 'pays-none' : ''}`}>
                 {r.pays === null ? (

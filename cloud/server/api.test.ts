@@ -40,6 +40,12 @@ test('API: login, setup, sell, run a race, persist', async () => {
     const extra = await call('POST', '/bets', { raceId: r1.id, runner: 1, clientId: 'c2' });
     await call('POST', `/bets/${extra.json.tickets[0].id}/void`);
     await call('POST', '/bets', { raceId: r1.id, runner: 1, count: 3, clientId: 'c3' });
+    // The public (TV) feed hides per-runner counts while betting is open; totals and the POS view keep them.
+    const open = await (await fetch(`${base}/public/state`)).json();
+    assert.equal(open.race.tickets, 5);
+    assert.ok(open.race.runners.every((r: { tickets: number }) => r.tickets === 0));
+    const posView = (await call('GET', '/admin/overview')).json;
+    assert.equal(posView.state.race.runners[2].tickets, 2);
     assert.equal((await call('POST', '/control/advance', { expect: 'welcome' })).status, 409);
     for (const p of ['betting', 'closed', 'racing']) await call('POST', '/control/advance', { expect: p });
     const pub = await (await fetch(`${base}/public/state`)).json();
