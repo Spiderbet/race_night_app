@@ -50,8 +50,9 @@ enum Phase {
 int _int(Object? v, [int fallback = 0]) {
   if (v is int) return v;
   if (v is num) return v.toInt();
-  if (v is String)
+  if (v is String) {
     return int.tryParse(v) ?? num.tryParse(v)?.toInt() ?? fallback;
+  }
   return fallback;
 }
 
