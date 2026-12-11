@@ -66,7 +66,7 @@ test('API: login, setup, sell, run a race, persist', async () => {
 test('API: pre-made races load with runners, result and the shared library video', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'rn-'));
   await mkdir(path.join(dir, 'library'), { recursive: true });
-  await writeFile(path.join(dir, 'library', 'Race 03 - The Great British Moan Derby.mp4'), 'x');
+  await writeFile(path.join(dir, 'library', 'Race 09 - The Great British Moan Derby.mp4'), 'x');
   const { app, close } = await createApp({ store: new FileStore(dir), videos: new LocalVideoStore(dir), password: 'pw', secret: 's' });
   const server = app.listen(0);
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
@@ -82,20 +82,20 @@ test('API: pre-made races load with runners, result and the shared library video
     token = (await call('POST', '/auth/login', { password: 'pw' })).json.token;
     const list = (await call('GET', '/admin/presets')).json;
     assert.equal(list.length, 12);
-    assert.deepEqual(list.filter((p: { videoReady: boolean }) => p.videoReady).map((p: { key: string }) => p.key), ['03']);
-    const r3 = await call('POST', '/admin/presets/03', { durationSec: 61.5 });
+    assert.deepEqual(list.filter((p: { videoReady: boolean }) => p.videoReady).map((p: { key: string }) => p.key), ['09']);
+    const r3 = await call('POST', '/admin/presets/09', { durationSec: 61.5 });
     assert.equal(r3.status, 201);
     assert.equal(r3.json.runners[7].name, 'Sorry Mate');
     assert.deepEqual(r3.json.result, [8, 7, 6, 5]);
-    assert.equal(r3.json.video.objectPath, 'library/Race 03 - The Great British Moan Derby.mp4');
+    assert.equal(r3.json.video.objectPath, 'library/Race 09 - The Great British Moan Derby.mp4');
     assert.equal(r3.json.video.durationSec, 61.5);
-    assert.equal((await call('POST', '/admin/presets/03')).status, 409); // already loaded
+    assert.equal((await call('POST', '/admin/presets/09')).status, 409); // already loaded
     const r1 = (await call('POST', '/admin/presets/01')).json;
     assert.equal(r1.video, null);
     assert.equal(r1.order, 2);
     // Deleting a race never deletes the shared library video.
     await call('DELETE', `/admin/races/${r3.json.id}`);
-    assert.ok(existsSync(path.join(dir, 'library', 'Race 03 - The Great British Moan Derby.mp4')));
+    assert.ok(existsSync(path.join(dir, 'library', 'Race 09 - The Great British Moan Derby.mp4')));
   } finally {
     server.close();
     close();
@@ -139,9 +139,9 @@ test('API: Virtual Host drafts scripts, generates audio and cues the TV', async 
     const view = (await call('GET', '/admin/host')).json;
     assert.equal(view.items.length, 5);
     const intro = view.items.find((i: { target: string }) => i.target === `${race.id}:intro`);
-    assert.match(intro.text, /Race 1: The Jingle Bell Stakes/);
-    assert.match(intro.text, /Trap two, Sprout Of Nowhere/);
-    assert.match(view.items.find((i: { target: string }) => i.target === `${race.id}:result`).text, /number 2, Sprout Of Nowhere/);
+    assert.match(intro.text, /Race 1: The Mistletoe Mile/);
+    assert.match(intro.text, /Trap two, Deck The Hounds/);
+    assert.match(view.items.find((i: { target: string }) => i.target === `${race.id}:result`).text, /number 4, Santa's Little Helper/);
     assert.equal(intro.status, 'missing');
 
     assert.equal((await call('PUT', '/admin/host', { apiKey: 'bad-key' })).status, 400);

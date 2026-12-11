@@ -30,7 +30,7 @@ when idle and keeps its state in Firestore and its videos in Cloud Storage.
    **Pre-made races**: on the Races tab, tap **★ Pre-made races** to load any of the 12 prepared races
    (or *Load all in order*). Each comes with its runners, its 1st–4th finishing order and its commentary video.
    Upload the videos to the bucket's `library/` folder with their exact file names, e.g.
-   `gcloud storage cp "Race 01 - The Jingle Bell Stakes.mp4" gs://race-night-app-race-videos/library/`.
+   `gcloud storage cp "Race 01 - The Mistletoe Mile.mp4" gs://race-night-app-race-videos/library/`.
    If a race was loaded before its video arrived, tap *Attach video* next to it. The list lives in
    `cloud/shared/presets.ts`.
    **Virtual Host** (optional): in the **Host** tab, paste your ElevenLabs API key, choose one of your cloned voices
