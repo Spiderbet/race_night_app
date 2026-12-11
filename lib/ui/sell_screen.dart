@@ -183,6 +183,7 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
 
   Future<void> _printTickets(List<TicketData> tickets) async {
     final ok = await _printer.printTickets(tickets);
+    if (ok) _printWarned = false; // warn again if the printer fails later
     if (!ok && mounted && !_printWarned) {
       _printWarned = true;
       ScaffoldMessenger.of(context).showSnackBar(

@@ -71,6 +71,7 @@ export async function createApp(opts: AppOptions) {
   function clipsFor(phase: Phase, prev: Phase | null): (Clip | undefined)[] {
     const race = currentRace(db);
     switch (phase) {
+      case 'welcome': return [db.host.welcome]; // only reached by "replay" before the night starts
       case 'betting': return [...(prev === 'welcome' ? [db.host.welcome] : []), race?.host?.intro];
       case 'closed': return [race?.host?.closed];
       case 'result': return [race?.host?.result];
