@@ -61,7 +61,7 @@ export const PRESET_QUIPS: Record<string, { intro: string; win: string }> = {
     win: "[delighted] Rocking Around wins it! [laughs] Right round the Christmas tree and straight past the post.",
   },
   '05': {
-    intro: "[building] The Bow Bells Grand Final! Up the apples and pears, and on to the last race of the night. Make it a good one, my old china.",
+    intro: "[building] The Bow Bells Grand Final! Up the apples and pears, and into the home straight of the night. Make it a good one, my old china.",
     win: "[excited] Apples And Pears! [laughs] Up the stairs and straight into the history books. What a way to finish!",
   },
   '06': {
