@@ -324,6 +324,7 @@ class DisplayState {
     this.races = const [],
     this.rollover = 0,
     this.totals = const NightTotals(),
+    this.hostEnabled = false,
   });
 
   final DateTime? serverTime;
@@ -334,6 +335,9 @@ class DisplayState {
   final List<RaceSummary> races;
   final int rollover;
   final NightTotals totals;
+
+  /// Whether the Virtual Host (TV announcements) is switched on.
+  final bool hostEnabled;
 
   /// The next race that will open for betting (welcome / result phases).
   RaceSummary? get nextPendingRace {
@@ -355,6 +359,7 @@ class DisplayState {
       races: races,
       rollover: _int(j['rollover']),
       totals: NightTotals.fromJson(j['totals']),
+      hostEnabled: _map(j['host'])['enabled'] == true,
     );
   }
 }

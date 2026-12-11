@@ -2,8 +2,8 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { Bet, Config, Meta, Race } from '../../shared/types.ts';
-import { emptyDB, type DB } from '../engine.ts';
+import type { Bet, Config, HostSettings, Meta, Race } from '../../shared/types.ts';
+import { emptyDB, type DB, type Secrets } from '../engine.ts';
 import { safeName, type Store, type UploadTarget, type VideoStore } from './types.ts';
 
 export class FileStore implements Store {
@@ -19,7 +19,12 @@ export class FileStore implements Store {
     try {
       const saved = JSON.parse(await readFile(this.file, 'utf8')) as DB;
       const base = emptyDB();
-      this.db = { ...base, ...saved, config: { ...base.config, ...saved.config } };
+      this.db = {
+        ...base, ...saved,
+        config: { ...base.config, ...saved.config },
+        host: { ...base.host, ...saved.host },
+        secrets: { ...base.secrets, ...saved.secrets },
+      };
     } catch {
       this.db = emptyDB();
     }
@@ -40,6 +45,8 @@ export class FileStore implements Store {
 
   async saveConfig(c: Config) { this.db.config = structuredClone(c); await this.flush(); }
   async saveMeta(m: Meta) { this.db.meta = structuredClone(m); await this.flush(); }
+  async saveHost(h: HostSettings) { this.db.host = structuredClone(h); await this.flush(); }
+  async saveSecrets(s: Secrets) { this.db.secrets = structuredClone(s); await this.flush(); }
   async saveRace(r: Race) {
     const i = this.db.races.findIndex((x) => x.id === r.id);
     if (i >= 0) this.db.races[i] = structuredClone(r); else this.db.races.push(structuredClone(r));
@@ -79,5 +86,10 @@ export class LocalVideoStore implements VideoStore {
 
   async playbackUrl(objectPath: string) { return `/media/${objectPath}`; }
   async remove(objectPath: string) { await rm(this.filePath(objectPath), { force: true }); }
+  async putObject(objectPath: string, data: Buffer) {
+    const p = this.filePath(objectPath);
+    await mkdir(path.dirname(p), { recursive: true });
+    await writeFile(p, data);
+  }
   async exists(objectPath: string) { return existsSync(this.filePath(objectPath)); }
 }

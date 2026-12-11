@@ -1,6 +1,6 @@
 // Pure race-night logic: pools, payouts, phase transitions. No I/O here.
 import type {
-  Bet, Config, DisplayRace, DisplayState, Meta, Phase, Race, Settlement,
+  Bet, Clip, Config, DisplayRace, DisplayState, HostSettings, Meta, Phase, Race, Settlement,
 } from '../shared/types.ts';
 import { RUNNERS_PER_RACE } from '../shared/types.ts';
 
@@ -9,6 +9,18 @@ export interface DB {
   meta: Meta;
   races: Race[];
   bets: Bet[];
+  host: HostSettings;
+  secrets: Secrets;
+}
+
+export interface Secrets {
+  elevenLabsKey: string | null;
+}
+
+export const DEFAULT_MODEL = 'eleven_v4';
+export const emptyClip = (): Clip => ({ text: '', audio: null });
+export function defaultHost(): HostSettings {
+  return { enabled: false, voiceId: null, voiceName: null, modelId: DEFAULT_MODEL, welcome: emptyClip(), finale: emptyClip() };
 }
 
 export class RuleError extends Error {
@@ -33,6 +45,8 @@ export function emptyDB(): DB {
     meta: { phase: 'welcome', currentRaceId: null, startedAt: null, nextTicketNo: 1 },
     races: [],
     bets: [],
+    host: defaultHost(),
+    secrets: { elevenLabsKey: null },
   };
 }
 
@@ -287,6 +301,7 @@ export function displayState(db: DB, now: number, videoUrl: string | null): Disp
       charity: settled.reduce((s, r) => s + r.settlement!.charity, 0),
       paidOut: settled.reduce((s, r) => s + r.settlement!.paid, 0),
     },
+    host: { enabled: db.host.enabled, cue: null },
   };
 }
 

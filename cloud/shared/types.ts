@@ -52,6 +52,58 @@ export interface Race {
   status: RaceStatus;
   doneAt: number | null;
   settlement: Settlement | null;
+  host?: RaceHost; // Virtual Host scripts for this race
+}
+
+// ---- Virtual Host ----------------------------------------------------------------------------
+export type ClipKind = 'intro' | 'closed' | 'result';
+export interface ClipAudio {
+  path: string; // object path in the media bucket
+  text: string; // the text it was generated from
+  voiceId: string;
+  modelId: string;
+  at: number;
+}
+export interface Clip {
+  text: string;
+  audio: ClipAudio | null;
+  /** True while the text is our own draft: it is re-drafted when races change. Editing clears it. */
+  auto?: boolean;
+}
+export type RaceHost = Record<ClipKind, Clip>;
+
+export interface HostSettings {
+  enabled: boolean;
+  voiceId: string | null;
+  voiceName: string | null;
+  modelId: string;
+  welcome: Clip;
+  finale: Clip;
+}
+
+export type ClipStatus = 'empty' | 'missing' | 'stale' | 'ready';
+export interface HostItem {
+  target: string; // "welcome" | "finale" | "<raceId>:<kind>"
+  group: string;
+  label: string;
+  text: string;
+  status: ClipStatus;
+  url: string | null;
+}
+export interface HostView {
+  hasKey: boolean;
+  enabled: boolean;
+  voiceId: string | null;
+  voiceName: string | null;
+  modelId: string;
+  models: { id: string; name: string }[];
+  items: HostItem[];
+}
+export interface HostVoice {
+  voiceId: string;
+  name: string;
+  category: string;
+  previewUrl: string | null;
 }
 
 export interface Bet {
@@ -104,6 +156,8 @@ export interface DisplayState {
   races: { id: string; order: number; name: string; status: RaceStatus; winner: number | null; winnerName: string | null }[];
   rollover: number;
   totals: { tickets: number; newMoney: number; charity: number; paidOut: number };
+  /** Virtual Host: the TV plays `cue.urls` in order whenever `cue.id` changes (empty = stop). */
+  host: { enabled: boolean; cue: { id: number; at: number; urls: string[] } | null };
 }
 
 export interface AdminRace extends Omit<Race, 'video'> {

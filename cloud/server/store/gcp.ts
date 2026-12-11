@@ -1,8 +1,8 @@
 // Production store: Firestore for state, Cloud Storage for videos.
 import { Firestore } from '@google-cloud/firestore';
 import { Storage } from '@google-cloud/storage';
-import type { Bet, Config, Meta, Race } from '../../shared/types.ts';
-import { emptyDB, type DB } from '../engine.ts';
+import type { Bet, Config, HostSettings, Meta, Race } from '../../shared/types.ts';
+import { emptyDB, type DB, type Secrets } from '../engine.ts';
 import { safeName, type Store, type UploadTarget, type VideoStore } from './types.ts';
 
 const P = process.env.FIRESTORE_PREFIX ?? 'rn_';
@@ -18,20 +18,26 @@ export class FirestoreStore implements Store {
 
   async load(): Promise<DB> {
     const db = emptyDB();
-    const [cfg, meta, races, bets] = await Promise.all([
+    const [cfg, meta, host, secrets, races, bets] = await Promise.all([
       this.settings().doc('config').get(),
       this.settings().doc('meta').get(),
+      this.settings().doc('host').get(),
+      this.settings().doc('secrets').get(),
       this.races().get(),
       this.bets().get(),
     ]);
     if (cfg.exists) db.config = { ...db.config, ...(cfg.data() as Config) };
     if (meta.exists) db.meta = { ...db.meta, ...(meta.data() as Meta) };
+    if (host.exists) db.host = { ...db.host, ...(host.data() as HostSettings) };
+    if (secrets.exists) db.secrets = { ...db.secrets, ...(secrets.data() as Secrets) };
     db.races = races.docs.map((d) => d.data() as Race);
     db.bets = bets.docs.map((d) => d.data() as Bet);
     return db;
   }
   async saveConfig(c: Config) { await this.settings().doc('config').set(c); }
   async saveMeta(m: Meta) { await this.settings().doc('meta').set(m); }
+  async saveHost(h: HostSettings) { await this.settings().doc('host').set(h); }
+  async saveSecrets(s: Secrets) { await this.settings().doc('secrets').set(s); }
   async saveRace(r: Race) { await this.races().doc(r.id).set(r); }
   async deleteRace(id: string) { await this.races().doc(id).delete(); }
   async saveBet(b: Bet) { await this.bets().doc(b.id).set(b); }
@@ -71,6 +77,10 @@ export class GcsVideoStore implements VideoStore {
     });
     this.cache.set(objectPath, { url, expires });
     return url;
+  }
+
+  async putObject(objectPath: string, data: Buffer, contentType: string) {
+    await this.storage.bucket(this.bucket).file(objectPath).save(data, { contentType, resumable: false });
   }
 
   async exists(objectPath: string) {

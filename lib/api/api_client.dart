@@ -254,6 +254,13 @@ class ApiClient {
     return Phase.parse(res is Map ? res['phase'] : null);
   }
 
+  /// `POST /api/control/announce`: replay or stop the Virtual Host on the TV.
+  Future<void> announce({required bool replay}) => _send(
+    'POST',
+    '/control/announce',
+    body: {'action': replay ? 'replay' : 'stop'},
+  );
+
   /// `POST /api/control/back` guarded by the phase we think we are in.
   Future<Phase> back(Phase expect) async {
     final res = await _send(

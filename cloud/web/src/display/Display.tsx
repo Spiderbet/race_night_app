@@ -49,10 +49,52 @@ export function Display() {
             <p>Click or press OK to start the display</p>
           </div>
         )}
+        {state && <HostVoice state={state} started={started} offset={offset} />}
         {!online && <div className="offline" title="Reconnecting" />}
       </div>
     </div>
   );
+}
+
+/** Virtual Host: plays each new announcement cue once, in order. Stops when the race video starts. */
+function HostVoice({ state, started, offset }: { state: DisplayState; started: boolean; offset: MutableRefObject<number> }) {
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const lastId = useRef<number | null>(null);
+  const [speaking, setSpeaking] = useState(false);
+  const cue = state.host?.enabled ? state.host.cue : null;
+  const racing = state.phase === 'racing';
+
+  const stop = () => {
+    const a = audio.current;
+    if (a) { a.onended = null; a.onerror = null; a.pause(); a.removeAttribute('src'); a.load(); }
+    setSpeaking(false);
+  };
+
+  useEffect(() => {
+    if (!cue || cue.id === lastId.current) return;
+    lastId.current = cue.id;
+    stop();
+    // Only play fresh cues: reloading the TV page must not repeat an old announcement.
+    const age = Date.now() + offset.current - cue.at;
+    if (!started || !cue.urls.length || age > 30_000) return;
+    audio.current ??= new Audio();
+    const a = audio.current;
+    let i = 0;
+    const next = () => {
+      if (i >= cue.urls.length) { setSpeaking(false); return; }
+      a.src = cue.urls[i++];
+      a.play().then(() => setSpeaking(true)).catch(() => next());
+    };
+    a.onended = next;
+    a.onerror = next;
+    next();
+  }, [cue?.id, started]);
+
+  useEffect(() => { if (racing) stop(); }, [racing]);
+  useEffect(() => { if (!state.host?.enabled) stop(); }, [state.host?.enabled]);
+  useEffect(() => () => stop(), []);
+
+  return speaking ? <div className="host-speaking" aria-hidden><i /><i /><i /><i /></div> : null;
 }
 
 function Screen({ state, offset }: { state: DisplayState; offset: MutableRefObject<number> }) {

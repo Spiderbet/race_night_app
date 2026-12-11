@@ -140,8 +140,10 @@ List<PrintOp> buildTicketLayout(TicketData t) {
 /// Senraise print service the plugin either throws or never answers, and the
 /// app must keep selling regardless.
 class TicketPrinter {
-  TicketPrinter({SenraisePrinter? printer, this.logoAsset = 'images/ticket_logo.png'})
-    : _printer = printer ?? SenraisePrinter();
+  TicketPrinter({
+    SenraisePrinter? printer,
+    this.logoAsset = 'images/ticket_logo.png',
+  }) : _printer = printer ?? SenraisePrinter();
 
   final SenraisePrinter _printer;
   final String logoAsset;

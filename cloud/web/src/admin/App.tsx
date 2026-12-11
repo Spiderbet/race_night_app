@@ -3,12 +3,14 @@ import type { Overview } from '../../../shared/types.ts';
 import { api, setUnauthorizedHandler, token } from '../shared/api.ts';
 import { useLiveState } from '../shared/live.ts';
 import { Logo } from '../shared/Logo.tsx';
+import { Host } from './Host.tsx';
 import { Live } from './Live.tsx';
 import { Races } from './Races.tsx';
 import { Settings } from './Settings.tsx';
 import { ToastHost, toast } from './toast.tsx';
 
-type Tab = 'live' | 'races' | 'settings';
+type Tab = 'live' | 'races' | 'host' | 'settings';
+const TABS: Record<Tab, string> = { live: 'Live', races: 'Races', host: 'Host', settings: 'Settings' };
 
 export function App() {
   const [authed, setAuthed] = useState(!!token.get());
@@ -48,7 +50,7 @@ function Login({ onDone }: { onDone: () => void }) {
 }
 
 function Shell({ onLogout }: { onLogout: () => void }) {
-  const [tab, setTab] = useState<Tab>(() => (location.hash.slice(1) as Tab) || 'live');
+  const [tab, setTab] = useState<Tab>(() => { const h = location.hash.slice(1) as Tab; return h in TABS ? h : 'live'; });
   const [ov, setOv] = useState<Overview | null>(null);
   const { state } = useLiveState();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -68,10 +70,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
       <header className="topbar">
         <a href="/" className="topbar-logo"><Logo /></a>
         <nav className="tabs">
-          {(['live', 'races', 'settings'] as Tab[]).map((t) => (
-            <button key={t} className={`tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>
-              {t === 'live' ? 'Live' : t === 'races' ? 'Races' : 'Settings'}
-            </button>
+          {(Object.keys(TABS) as Tab[]).map((t) => (
+            <button key={t} className={`tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{TABS[t]}</button>
           ))}
         </nav>
         <div className="topbar-right">
@@ -83,6 +83,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         {!ov ? <div className="empty">Loading…</div>
           : tab === 'live' ? <Live ov={ov} refresh={refresh} goRaces={() => setTab('races')} />
           : tab === 'races' ? <Races ov={ov} refresh={refresh} />
+          : tab === 'host' ? <Host />
           : <Settings ov={ov} refresh={refresh} />}
       </main>
     </div>

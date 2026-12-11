@@ -4,7 +4,9 @@ import { createWriteStream, existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import type { AdminRace, Bet, DisplayState, Overview, Phase, Race } from '../shared/types.ts';
+import type {
+  AdminRace, Bet, Clip, ClipKind, DisplayState, HostItem, HostView, Overview, Phase, Race,
+} from '../shared/types.ts';
 import { PHASES } from '../shared/types.ts';
 import { LIBRARY_PREFIX, PRESETS, type PresetInfo } from '../shared/presets.ts';
 import { Auth } from './auth.ts';
@@ -12,6 +14,10 @@ import {
   advance, autoAdvance, back, currentRace, displayState, RuleError, sortedRaces, unitsFor,
   validateResult, validateRunners, type Changes, type DB,
 } from './engine.ts';
+import {
+  checkKey, CLIP_KINDS, CLIP_LABELS, clipStatus, draftClip, draftFinale, draftWelcome, listVoices, MODELS, speak,
+} from './host.ts';
+import { emptyClip } from './engine.ts';
 import { LocalVideoStore } from './store/file.ts';
 import type { Store, VideoStore } from './store/types.ts';
 
@@ -50,12 +56,41 @@ export async function createApp(opts: AppOptions) {
     if (!race?.video) return null;
     try { return await videos.playbackUrl(race.video.objectPath); } catch (e) { console.error('video url', e); return null; }
   }
-  /** Uploaded videos belong to their race; library videos are shared and never deleted. */
+  /** Uploaded videos and host audio belong to us; library videos are shared and never deleted. */
   async function removeOwnVideo(objectPath: string) {
-    if (objectPath.startsWith('videos/')) await videos.remove(objectPath);
+    if (objectPath.startsWith('videos/') || objectPath.startsWith('audio/')) await videos.remove(objectPath);
   }
+
+  // ---- Virtual Host cues: what the TV should say now ------------------------------------------
+  let cueSeq = now();
+  let cue: { id: number; at: number; paths: string[] } | null = null;
+  function setCue(clips: (Clip | undefined)[]) {
+    if (!db.host.enabled) return;
+    cue = { id: ++cueSeq, at: now(), paths: clips.flatMap((c) => (c?.audio ? [c.audio.path] : [])) };
+  }
+  function clipsFor(phase: Phase, prev: Phase | null): (Clip | undefined)[] {
+    const race = currentRace(db);
+    switch (phase) {
+      case 'betting': return [...(prev === 'welcome' ? [db.host.welcome] : []), race?.host?.intro];
+      case 'closed': return [race?.host?.closed];
+      case 'result': return [race?.host?.result];
+      case 'finale': return [db.host.finale];
+      default: return [];
+    }
+  }
+  /** After a phase change: announce the new phase (moving backwards just stops the host). */
+  function onPhase(prev: Phase, forward: boolean) {
+    if (prev === db.meta.phase) return;
+    setCue(forward ? clipsFor(db.meta.phase, prev) : []);
+  }
+
   async function state(): Promise<DisplayState> {
-    return displayState(db, now(), await videoUrlFor(currentRace(db)));
+    const s = displayState(db, now(), await videoUrlFor(currentRace(db)));
+    if (db.host.enabled && cue) {
+      const urls = await Promise.all(cue.paths.map((p) => videos.playbackUrl(p).catch(() => null)));
+      s.host.cue = { id: cue.id, at: cue.at, urls: urls.filter((u): u is string => !!u) };
+    }
+    return s;
   }
 
   const clients = new Set<Response>();
@@ -72,7 +107,7 @@ export async function createApp(opts: AppOptions) {
     if (db.meta.phase !== 'racing') return;
     mutate(async () => {
       const c = autoAdvance(db, now());
-      if (c) await persist(c);
+      if (c) { await persist(c); onPhase('racing', true); }
     }).catch((e) => console.error('auto advance', e));
   }, 1000);
   ticker.unref();
@@ -209,12 +244,147 @@ export async function createApp(opts: AppOptions) {
 
   // Phase control ------------------------------------------------------------------------------
   api.post('/control/advance', wrap(async (req, res) => {
-    await mutate(async () => persist(advance(db, now(), phaseArg(req.body?.expect))));
+    await mutate(async () => {
+      const prev = db.meta.phase;
+      await persist(advance(db, now(), phaseArg(req.body?.expect)));
+      onPhase(prev, true);
+    });
     res.json({ phase: db.meta.phase });
   }));
   api.post('/control/back', wrap(async (req, res) => {
-    await mutate(async () => persist(back(db, phaseArg(req.body?.expect))));
+    await mutate(async () => {
+      const prev = db.meta.phase;
+      await persist(back(db, phaseArg(req.body?.expect)));
+      onPhase(prev, false);
+    });
     res.json({ phase: db.meta.phase });
+  }));
+  api.post('/control/announce', wrap(async (req, res) => {
+    const action = req.body?.action;
+    if (action !== 'replay' && action !== 'stop') throw new RuleError('Unknown announcement action.', 400);
+    if (!db.host.enabled) throw new RuleError('The Virtual Host is switched off. Turn it on in admin.');
+    await mutate(async () => setCue(action === 'replay' ? clipsFor(db.meta.phase, null) : []));
+    res.json({ ok: true });
+  }));
+
+  // Virtual Host setup ---------------------------------------------------------------------------
+  type Target = { clip: Clip; save: () => Promise<void>; draft: () => string; group: string; label: string };
+  function targets(): [string, Target][] {
+    const out: [string, Target][] = [];
+    const races = sortedRaces(db);
+    const saveHost = () => store.saveHost(db.host);
+    out.push(['welcome', { clip: db.host.welcome, save: saveHost, draft: () => draftWelcome(db.config, races.length), group: 'The night', label: 'Welcome (start of the night)' }]);
+    for (const r of races) {
+      r.host ??= { intro: emptyClip(), closed: emptyClip(), result: emptyClip() };
+      for (const kind of CLIP_KINDS) {
+        out.push([`${r.id}:${kind}`, {
+          clip: r.host[kind], save: () => store.saveRace(r), draft: () => draftClip(kind as ClipKind, r, races.length),
+          group: `Race ${r.order}: ${r.name}`, label: CLIP_LABELS[kind],
+        }]);
+      }
+    }
+    out.push(['finale', { clip: db.host.finale, save: saveHost, draft: () => draftFinale(db.config), group: 'End of the night', label: 'Goodnight (after the last race)' }]);
+    return out;
+  }
+  function findTarget(key: unknown): Target {
+    const t = targets().find(([k]) => k === key);
+    if (!t) throw new RuleError('Announcement not found.', 404);
+    return t[1];
+  }
+  async function hostItem(key: string, t: Target): Promise<HostItem> {
+    return {
+      target: key, group: t.group, label: t.label, text: t.clip.text,
+      status: clipStatus(t.clip, db.host),
+      url: t.clip.audio ? await videos.playbackUrl(t.clip.audio.path).catch(() => null) : null,
+    };
+  }
+  async function hostView(): Promise<HostView> {
+    const h = db.host;
+    return {
+      hasKey: !!db.secrets.elevenLabsKey, enabled: h.enabled, voiceId: h.voiceId, voiceName: h.voiceName,
+      modelId: h.modelId, models: MODELS,
+      items: await Promise.all(targets().map(([k, t]) => hostItem(k, t))),
+    };
+  }
+  const needKey = () => {
+    if (!db.secrets.elevenLabsKey) throw new RuleError('Add your ElevenLabs API key first.', 400);
+    return db.secrets.elevenLabsKey;
+  };
+
+  api.get('/admin/host', wrap(async (_req, res) => {
+    // Draft empty scripts, and keep untouched drafts up to date (race count, names, results).
+    await mutate(async () => {
+      const saves = new Set<() => Promise<void>>();
+      for (const [, t] of targets()) {
+        if (t.clip.auto || !t.clip.text.trim()) {
+          const d = t.draft();
+          if (d !== t.clip.text || !t.clip.auto) { t.clip.text = d; t.clip.auto = true; saves.add(t.save); }
+        }
+      }
+      await Promise.all([...saves].map((f) => f()));
+    });
+    res.json(await hostView());
+  }));
+
+  api.put('/admin/host', wrap(async (req, res) => {
+    const b = req.body ?? {};
+    if (typeof b.apiKey === 'string') {
+      const key = b.apiKey.trim();
+      if (key) await checkKey(key);
+      await mutate(async () => { db.secrets.elevenLabsKey = key || null; await store.saveSecrets(db.secrets); });
+    }
+    await mutate(async () => {
+      const h = db.host;
+      if (typeof b.enabled === 'boolean') {
+        h.enabled = b.enabled;
+        if (!h.enabled) cue = null;
+      }
+      if (typeof b.voiceId === 'string' && b.voiceId) {
+        h.voiceId = b.voiceId.slice(0, 64);
+        h.voiceName = typeof b.voiceName === 'string' ? b.voiceName.slice(0, 80) : null;
+      }
+      if (typeof b.modelId === 'string' && MODELS.some((m) => m.id === b.modelId)) h.modelId = b.modelId;
+      await store.saveHost(h);
+    });
+    res.json(await hostView());
+  }));
+
+  api.get('/admin/host/voices', wrap(async (req, res) => {
+    res.json(await listVoices(needKey(), req.query.all === '1'));
+  }));
+
+  api.put('/admin/host/script', wrap(async (req, res) => {
+    const key = String(req.body?.target ?? '');
+    const item = await mutate(async () => {
+      const t = findTarget(key);
+      const redraft = req.body?.redraft === true;
+      t.clip.text = redraft ? t.draft() : String(req.body?.text ?? '').slice(0, 4000);
+      t.clip.auto = redraft;
+      await t.save();
+      return hostItem(key, t);
+    });
+    res.json(item);
+  }));
+
+  api.post('/admin/host/generate', wrap(async (req, res) => {
+    const key = String(req.body?.target ?? '');
+    const apiKey = needKey();
+    const { voiceId, modelId } = db.host;
+    if (!voiceId) throw new RuleError('Choose a voice first.', 400);
+    const text = findTarget(key).clip.text.trim();
+    if (!text) throw new RuleError('This announcement has no script yet.', 400);
+    const audio = await speak(apiKey, voiceId, modelId, text);
+    const objectPath = `audio/${key.replace(/[^a-z0-9]+/gi, '-')}-${now()}.mp3`;
+    await videos.putObject(objectPath, audio, 'audio/mpeg');
+    const item = await mutate(async () => {
+      const t = findTarget(key);
+      const old = t.clip.audio;
+      t.clip.audio = { path: objectPath, text: t.clip.text.trim() === text ? t.clip.text : text, voiceId, modelId, at: now() };
+      await t.save();
+      if (old) await removeOwnVideo(old.path).catch(() => undefined);
+      return hostItem(key, t);
+    });
+    res.json(item);
   }));
 
   // Setup --------------------------------------------------------------------------------------
@@ -332,6 +502,7 @@ export async function createApp(opts: AppOptions) {
       sortedRaces(db).forEach((x, i) => { x.order = i + 1; });
       await Promise.all([store.deleteRace(r.id), ...db.races.map((x) => store.saveRace(x))]);
       if (r.video) await removeOwnVideo(r.video.objectPath).catch(() => undefined);
+      for (const c of Object.values(r.host ?? {})) if (c.audio) await removeOwnVideo(c.audio.path).catch(() => undefined);
     });
     res.json({ ok: true });
   }));
@@ -392,6 +563,7 @@ export async function createApp(opts: AppOptions) {
       byClientId.clear();
       for (const r of db.races) { r.status = 'pending'; r.settlement = null; r.doneAt = null; }
       db.meta = { phase: 'welcome', currentRaceId: null, startedAt: null, nextTicketNo: 1 };
+      cue = null;
       await store.deleteAllBets();
       await Promise.all([store.saveMeta(db.meta), ...db.races.map((r) => store.saveRace(r))]);
     });

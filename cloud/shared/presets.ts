@@ -41,3 +41,55 @@ export interface PresetInfo {
   videoUrl: string | null;
   loaded: boolean; // a race with this name already exists
 }
+
+/** Virtual Host lines for the pre-made races: an intro quip and a line for the winner. */
+export const PRESET_QUIPS: Record<string, { intro: string; win: string }> = {
+  '01': {
+    intro: "[cheerful] The first race of the night, and the bells are jingling, the sprouts are steaming, and somebody's nan has already had three sherries.",
+    win: "[laughs] Who knew a sprout could shift like that? Not the kids at Christmas dinner, that's for sure.",
+  },
+  '02': {
+    intro: "[mischievously] Ah, the seaside. Kiss-me-quick hats, saucy postcards, and a field of runners that would make your auntie blush.",
+    win: "[chuckles] Tight Fit by name, tight finish by nature. Ooh, I say!",
+  },
+  '03': {
+    intro: "[sighs] A race for the nation's favourite pastime: complaining. Expect delays, mild disappointment and a strongly worded letter.",
+    win: "[amused] Sorry Mate takes it! [pause] Very British. Apologising all the way to the finish line.",
+  },
+  '04': {
+    intro: "[warm] A mile of mistletoe, so watch who you're standing next to at the bar. Things could get awkward.",
+    win: "[excited] Santa's Little Helper! [laughs] Finally, an elf who actually delivers on time.",
+  },
+  '05': {
+    intro: "[mischievously] Matron! It's the Carry On Cup. Keep your hands where we can see them, and your tickets close to your chest.",
+    win: "[laughs] Fully Loaded comes good! Oo-er. I'll say no more.",
+  },
+  '06': {
+    intro: "[enthusiastically] The Full English Sprint. Eight runners, one frying pan, and absolutely no chance of anyone's cholesterol winning.",
+    win: "[delighted] Hash Brown Harry! Crispy on the outside, quick on the inside.",
+  },
+  '07': {
+    intro: "[cheerful] Boxing Day. The cold turkey is in the fridge, the telly remote has vanished, and Granddad is asleep in the good chair.",
+    win: "[excited] Leftover Turkey wins it! [laughs] Still going strong, just like the sandwiches will be until New Year.",
+  },
+  '08': {
+    intro: "[whispers] Nudge nudge, wink wink, say no more. [normal] A cheeky little race for the cheeky little punters among you.",
+    win: "[amused] Saucy Minx! [laughs] Well, she was always going to finish first, wasn't she?",
+  },
+  '09': {
+    intro: "[sighs] The Bank Holiday Gridlock Handicap. Everyone's heading to the coast, and nobody is moving faster than ten miles an hour.",
+    win: "[excited] Kiss Me Quick nips through the traffic! Somebody give that runner a stick of rock.",
+  },
+  '10': {
+    intro: "[warm] Christmas Eve. The stockings are hung, the sherry's out for Santa, and Dad still hasn't wrapped a single present.",
+    win: "[delighted] Rocking Around wins it! [laughs] Right round the Christmas tree and straight past the post.",
+  },
+  '11': {
+    intro: "[mischievously] Ooh, Matron! The Ooh Matron Memorial, a race of real stamina. Please, try to keep yourselves under control.",
+    win: "[laughs] Mr Stamina! [pause] Well, he did promise he could go the distance.",
+  },
+  '12': {
+    intro: "[building] The Bow Bells Grand Final! Up the apples and pears, and on to the last race of the night. Make it a good one, my old china.",
+    win: "[excited] Apples And Pears! [laughs] Up the stairs and straight into the history books. What a way to finish!",
+  },
+};

@@ -209,3 +209,11 @@ html, body, #root { height: 100%; overflow: hidden; background: #000; }
 .finale-compact .winners-row { gap: 14px 28px; }
 .finale-compact .winners-cell { padding: 6px 14px 6px 6px; }
 .finale-compact .winners-name { font-size: 28px; }
+
+/* Virtual Host speaking indicator */
+.host-speaking { position: absolute; right: 44px; top: 18px; z-index: 80; display: flex; gap: 6px; align-items: flex-end; height: 40px; padding: 10px 12px; background: var(--shadow); border-radius: 6px; }
+.host-speaking i { width: 6px; background: #FFD400; border-radius: 2px; animation: hostbar .9s ease-in-out infinite; }
+.host-speaking i:nth-child(2) { animation-delay: .15s; }
+.host-speaking i:nth-child(3) { animation-delay: .3s; }
+.host-speaking i:nth-child(4) { animation-delay: .45s; }
+@keyframes hostbar { 0%, 100% { height: 6px; } 50% { height: 20px; } }

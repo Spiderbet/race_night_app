@@ -27,7 +27,7 @@ class SellScreen extends StatefulWidget {
   State<SellScreen> createState() => _SellScreenState();
 }
 
-enum _MenuAction { tickets, reprint, refresh, signOut }
+enum _MenuAction { tickets, reprint, replayHost, stopHost, refresh, signOut }
 
 class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
   final ValueNotifier<AdminOverview?> _overview = ValueNotifier(null);
@@ -346,6 +346,23 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
             color: ok ? RN.ink : RN.red,
           );
         }
+      case _MenuAction.replayHost:
+      case _MenuAction.stopHost:
+        try {
+          await _api.announce(replay: a == _MenuAction.replayHost);
+          if (!mounted) return;
+          _snack(
+            a == _MenuAction.replayHost
+                ? 'Replaying on the TV'
+                : 'Host stopped',
+          );
+        } on ApiException catch (e) {
+          if (!mounted || e.isUnauthorized) return;
+          _snack(e.message, color: RN.red);
+        } on NetworkException catch (e) {
+          if (!mounted) return;
+          _snack(e.toString(), color: RN.red);
+        }
       case _MenuAction.refresh:
         await _refresh();
       case _MenuAction.signOut:
@@ -381,17 +398,33 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
           PopupMenuButton<_MenuAction>(
             tooltip: 'More',
             onSelected: _onMenu,
-            itemBuilder: (_) => const [
-              PopupMenuItem(
+            itemBuilder: (_) => [
+              const PopupMenuItem(
                 value: _MenuAction.tickets,
                 child: Text('Recent tickets'),
               ),
-              PopupMenuItem(
+              const PopupMenuItem(
                 value: _MenuAction.reprint,
                 child: Text('Reprint last'),
               ),
-              PopupMenuItem(value: _MenuAction.refresh, child: Text('Refresh')),
-              PopupMenuItem(value: _MenuAction.signOut, child: Text('Log out')),
+              if (_ov?.state.hostEnabled ?? false) ...const [
+                PopupMenuItem(
+                  value: _MenuAction.replayHost,
+                  child: Text('Replay announcement'),
+                ),
+                PopupMenuItem(
+                  value: _MenuAction.stopHost,
+                  child: Text('Stop announcement'),
+                ),
+              ],
+              const PopupMenuItem(
+                value: _MenuAction.refresh,
+                child: Text('Refresh'),
+              ),
+              const PopupMenuItem(
+                value: _MenuAction.signOut,
+                child: Text('Log out'),
+              ),
             ],
           ),
         ],

@@ -127,3 +127,24 @@ Admin-only setup (also token protected):
   `library/<fileName>` (if uploaded). Returns 409 if a race with that name already exists.
 * `PUT /api/admin/races/:id/video` also accepts a library `objectPath`. Library videos are shared and are never deleted
   when a race is deleted or its video is replaced.
+
+## Virtual Host (ElevenLabs announcements)
+
+The TV plays pre-made MP3 announcements when the night moves on. Scripts are drafted from each race
+(untouched drafts refresh when races change; editing one stops that), and audio is made with the ElevenLabs
+text-to-speech API (default model `eleven_v4`, which acts out `[excited]`-style audio tags; older models have them stripped).
+
+* `GET /api/admin/host` returns a `HostView` (`hasKey`, `enabled`, `voiceId`, `voiceName`, `modelId`, `models`, `items[]`).
+  Each item has `target` (`welcome`, `finale` or `<raceId>:intro|closed|result`), `text`, `status`
+  (`empty|missing|stale|ready`) and a playable `url`.
+* `PUT /api/admin/host` with `{ apiKey?, enabled?, voiceId?, voiceName?, modelId? }`. The key is checked with ElevenLabs,
+  stored server-side and never returned.
+* `GET /api/admin/host/voices[?all=1]` lists the account's cloned and professional voices (or all of them).
+* `PUT /api/admin/host/script` with `{ target, text }` or `{ target, redraft: true }`.
+* `POST /api/admin/host/generate` with `{ target }` makes the MP3 (stored under `audio/` in the media bucket).
+* `POST /api/control/announce` with `{ action: "replay" | "stop" }` (POS and admin).
+
+Cues: when the phase moves forward, the server sets `state.host.cue = { id, at, urls }`.
+Betting (from welcome) plays welcome + runners; betting (next race) plays runners; closed plays "betting closed";
+result plays the winner; finale plays goodnight. Going back, or starting the race video, stops the host.
+The TV plays a cue once, when its `id` changes, and ignores cues older than 30 seconds (so a page reload stays quiet).

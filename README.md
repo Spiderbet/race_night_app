@@ -33,6 +33,10 @@ when idle and keeps its state in Firestore and its videos in Cloud Storage.
    `gcloud storage cp "Race 01 - The Jingle Bell Stakes.mp4" gs://race-night-app-race-videos/library/`.
    If a race was loaded before its video arrived, tap *Attach video* next to it. The list lives in
    `cloud/shared/presets.ts`.
+   **Virtual Host** (optional): in the **Host** tab, paste your ElevenLabs API key, choose one of your cloned voices
+   (model *Eleven v4*), check the drafted scripts, tap **Make all audio**, then switch the host **ON**. The TV then
+   announces the welcome, the runners for each race, "betting closed", the winner and goodnight by itself as you
+   step through the night. *Replay announcement* and *Stop announcement* are in the POS menu (⋮) and on the Live tab.
 2. **Settings**: pick the *Christmas* theme, check the title and charity %.
 3. **TV**: open `/display` on the TV's browser and click (or press OK) once. That starts it full screen
    with sound. After that there are no on-screen controls. For a laptop plugged into the TV, kiosk mode skips the click:

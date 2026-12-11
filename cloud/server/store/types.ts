@@ -1,5 +1,5 @@
-import type { Bet, Config, Meta, Race } from '../../shared/types.ts';
-import type { DB } from '../engine.ts';
+import type { Bet, Config, HostSettings, Meta, Race } from '../../shared/types.ts';
+import type { DB, Secrets } from '../engine.ts';
 
 /** Persistence. The server keeps the whole night in memory and writes through. */
 export interface Store {
@@ -10,6 +10,8 @@ export interface Store {
   deleteRace(id: string): Promise<void>;
   saveBet(b: Bet): Promise<void>;
   deleteAllBets(): Promise<void>;
+  saveHost(h: HostSettings): Promise<void>;
+  saveSecrets(s: Secrets): Promise<void>;
 }
 
 export interface UploadTarget {
@@ -25,6 +27,8 @@ export interface VideoStore {
   /** A URL the TV can stream from (signed, cached). */
   playbackUrl(objectPath: string): Promise<string>;
   remove(objectPath: string): Promise<void>;
+  /** Store generated media (Virtual Host audio). */
+  putObject(objectPath: string, data: Buffer, contentType: string): Promise<void>;
   /** Whether an object exists (used for the pre-made race library). */
   exists(objectPath: string): Promise<boolean>;
 }

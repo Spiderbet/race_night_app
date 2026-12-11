@@ -25,6 +25,10 @@ export function Live({ ov, refresh, goRaces }: { ov: Overview; refresh: () => Pr
     finally { setBusy(false); }
   };
 
+  const announce = async (action: 'replay' | 'stop') => {
+    try { await api('POST', '/control/announce', { action }); } catch (e) { toast((e as Error).message); }
+  };
+
   const warnings: string[] = [];
   const check = race && (ov.phase === 'betting' || ov.phase === 'closed') ? race : upcoming;
   if (check && !check.result.length) warnings.push(`Race ${check.order} has no finishing order yet.`);
@@ -49,6 +53,12 @@ export function Live({ ov, refresh, goRaces }: { ov: Overview; refresh: () => Pr
               {nextLabel(ov.phase, pending.length > 0)} →
             </button>
             <button className="btn btn-ghost" disabled={busy || !['closed', 'racing', 'result'].includes(ov.phase)} onClick={() => step('back')}>Undo step</button>
+            {s.host?.enabled && (
+              <span className="host-controls">
+                <button className="btn btn-sm" onClick={() => announce('replay')}>🔊 Replay host</button>
+                <button className="btn btn-sm btn-ghost" onClick={() => announce('stop')}>Stop host</button>
+              </span>
+            )}
           </div>
         </div>
         {warnings.length > 0 && (
