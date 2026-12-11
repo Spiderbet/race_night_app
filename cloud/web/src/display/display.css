@@ -198,3 +198,14 @@ html, body, #root { height: 100%; overflow: hidden; background: #000; }
 .is-reveal .pays { width: 210px; padding: 0 18px; }
 .is-reveal .pays-value { font-size: 66px; }
 .winners-name { white-space: normal; font-size: 30px; line-height: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* Finale with more than 8 races (up to 16): tighter header and stats so every winner fits. */
+.finale-compact { padding: 56px 100px; gap: 40px; }
+.finale-compact .finale-head h1 { font-size: 112px; letter-spacing: -4px; }
+.finale-compact .finale-head .logo-md { width: 360px; }
+.finale-compact .stat { padding: 18px 28px; box-shadow: 10px 10px 0 var(--shadow); }
+.finale-compact .stat-value { font-size: 80px; letter-spacing: -3px; margin-top: 4px; }
+.finale-compact .winners-head { margin-bottom: -22px; }
+.finale-compact .winners-row { gap: 14px 28px; }
+.finale-compact .winners-cell { padding: 6px 14px 6px 6px; }
+.finale-compact .winners-name { font-size: 28px; }

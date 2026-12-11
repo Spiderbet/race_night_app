@@ -287,8 +287,10 @@ function Result({ state, race }: { state: DisplayState; race: DisplayRace }) {
 
 function Finale({ state }: { state: DisplayState }) {
   const xmas = state.night.theme === 'christmas';
+  const winners = state.races.filter((r) => r.winner);
+  // More than two rows of winners: shrink the header and stats so every race fits on screen.
   return (
-    <div className="finale">
+    <div className={`finale ${winners.length > 8 ? 'finale-compact' : ''}`}>
       <div className="finale-head">
         <Logo className="logo-md" hat={xmas} />
         <h1>{xmas ? 'Merry Christmas!' : "That's a wrap!"}</h1>
@@ -300,10 +302,10 @@ function Finale({ state }: { state: DisplayState }) {
       </div>
       <div className="winners-head">Tonight's winners</div>
       <div className="winners-row">
-        {state.races.filter((r) => r.winner).map((r, i) => (
+        {winners.map((r, i) => (
           <div className="winners-cell" key={r.id} style={{ '--i': i } as CSSProperties}>
             <span className="winners-race">R{r.order}</span>
-            <SaddleCloth n={r.winner!} size={64} />
+            <SaddleCloth n={r.winner!} size={winners.length > 8 ? 52 : 64} />
             <span className="winners-name">{r.winnerName}</span>
           </div>
         ))}
