@@ -1,9 +1,6 @@
-class AppConfig {
-  static const String apiBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8080/api',
-  );
-
-  static const String apiUsersEndpoint = '$apiBaseUrl/users';
-  static const String apiRacesEndpoint = '$apiBaseUrl/admin/races';
-}
+/// The Race Night server (the Cloud Run URL). Pre-filled on the setup screen.
+/// Build with `--dart-define=SERVER_URL=https://...` to point at another server.
+const String defaultServerUrl = String.fromEnvironment(
+  'SERVER_URL',
+  defaultValue: 'https://race-night-ragpciseva-nw.a.run.app',
+);

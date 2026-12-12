@@ -1,0 +1,8 @@
+.home { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 48px; padding: 32px; }
+.home-logo { width: min(560px, 90vw); }
+.home-links { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
+.home-link { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: #fff; font-size: 40px; font-weight: 800; letter-spacing: -1px; padding: 24px 28px; width: 320px; border: var(--line); box-shadow: 8px 8px 0 var(--ink); transition: transform .1s, box-shadow .1s; }
+.home-link span { font: 700 14px var(--mono); text-transform: uppercase; }
+.home-link:hover { transform: translate(-3px, -3px); box-shadow: 11px 11px 0 var(--ink); }
+.home-link.tv { background: var(--hot); }
+.home-link.admin { background: var(--sky); }

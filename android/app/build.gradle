@@ -1,6 +1,6 @@
 plugins {
     id "com.android.application"
-    id "kotlin-android"
+    // The Flutter Gradle Plugin must be applied after the Android Gradle plugin.
     id "dev.flutter.flutter-gradle-plugin"
 }
 
@@ -28,21 +28,35 @@ android {
     ndkVersion flutter.ndkVersion
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
     defaultConfig {
         applicationId "com.spiderbet.race_night_app"
-        minSdkVersion 26
+        minSdkVersion 26 // Senraise POS handhelds run Android 8+
         targetSdkVersion flutter.targetSdkVersion
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
     }
 
+    // CI signs with the key from the ANDROID_KEYSTORE_* environment (GitHub secrets), so each release
+    // installs over the last one on the POS. Local builds fall back to the debug key.
+    def ks = System.getenv("ANDROID_KEYSTORE_PATH")
+    signingConfigs {
+        if (ks) {
+            ci {
+                storeFile file(ks)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig signingConfigs.debug
+            signingConfig ks ? signingConfigs.ci : signingConfigs.debug
         }
     }
 }
