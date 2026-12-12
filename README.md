@@ -93,6 +93,28 @@ Cloud Run service in `europe-west2`, with min 0 and max 1 instance. It prints th
 * The service runs a single instance on purpose: the TV's live updates are pushed from memory.
   One instance easily handles a race night.
 
+### Automatic releases (GitHub Actions)
+
+Every merge to `main` runs `.github/workflows/release.yml`. It:
+1. tests the cloud app and the POS app;
+2. deploys to Cloud Run;
+3. publishes the signed POS APK as a GitHub release (`race-night-pos.apk`).
+
+Only the last 3 releases, Cloud Run revisions and container images are kept.
+
+Run the one-time setup once, from a machine with `gcloud` and `gh` logged in:
+
+```bash
+KEYSTORE=~/.android/debug.keystore KEYSTORE_PASSWORD=android KEY_ALIAS=androiddebugkey ./cloud/deploy/setup-github.sh
+```
+
+It does three things:
+* creates a Workload Identity pool that trusts only this repo's `main` branch, so no Google key is stored;
+* creates a deploy service account;
+* sets the repo variables and the APK signing secrets.
+
+Use the keystore that signed the APK already on the POS. Android only installs an update signed with the same key.
+
 ## POS app (Flutter)
 
 ```bash

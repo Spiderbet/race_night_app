@@ -2,6 +2,7 @@
 # Deploys Race Night to Google Cloud. Safe to re-run.
 #   ./deploy/deploy.sh                 (uses defaults below)
 #   ADMIN_PASSWORD='my pass' ./deploy/deploy.sh   (sets/rotates the admin password)
+#   DEPLOY_ONLY=1 ./deploy/deploy.sh   (skips the one-time project setup: used by GitHub Actions)
 set -euo pipefail
 
 PROJECT="${PROJECT:-race-night-app}"
@@ -14,6 +15,7 @@ cd "$(dirname "$0")/.."
 
 g() { gcloud --project "$PROJECT" --quiet "$@"; }
 
+if [ -z "${DEPLOY_ONLY:-}" ]; then
 echo "==> Enabling APIs"
 g services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
   secretmanager.googleapis.com firestore.googleapis.com storage.googleapis.com iamcredentials.googleapis.com
@@ -64,6 +66,8 @@ if [ -n "${ADMIN_PASSWORD:-}" ]; then
   g secrets describe rn-admin-password >/dev/null 2>&1 && printf '%s' "$ADMIN_PASSWORD" | g secrets versions add rn-admin-password --data-file=- >/dev/null
 fi
 secret rn-admin-password "${ADMIN_PASSWORD:-$(openssl rand -base64 18 | tr -dc 'a-zA-Z0-9' | head -c 14)}"
+
+fi
 
 echo "==> Building and deploying Cloud Run service (scales to zero)"
 g run deploy "$SERVICE" --source . --region "$REGION" \
