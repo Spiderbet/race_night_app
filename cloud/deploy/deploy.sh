@@ -11,6 +11,7 @@ SERVICE="${SERVICE:-race-night}"
 BUCKET="${BUCKET:-${PROJECT}-race-videos}"
 SA_NAME="${SA_NAME:-race-night-run}"
 SA="${SA_NAME}@${PROJECT}.iam.gserviceaccount.com"
+BUILD_SA="${SA_NAME}-build@${PROJECT}.iam.gserviceaccount.com"
 cd "$(dirname "$0")/.."
 
 g() { gcloud --project "$PROJECT" --quiet "$@"; }
@@ -32,7 +33,6 @@ g projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" --rol
 g iam service-accounts add-iam-policy-binding "$SA" --member="serviceAccount:$SA" --role=roles/iam.serviceAccountTokenCreator >/dev/null
 
 echo "==> Build service account (Cloud Build)"
-BUILD_SA="${SA_NAME}-build@${PROJECT}.iam.gserviceaccount.com"
 g iam service-accounts describe "$BUILD_SA" >/dev/null 2>&1 || \
   g iam service-accounts create "${SA_NAME}-build" --display-name="Race Night (Cloud Build)"
 for role in roles/run.builder roles/logging.logWriter; do
