@@ -1,0 +1,67 @@
+# On a merge to main that touches cloud/: test, then deploy the cloud app to Cloud Run.
+# Only the last 3 Cloud Run revisions and container images are kept.
+# One-time setup (Google Cloud access): see cloud/deploy/setup-github.sh.
+# The POS APK is built and released separately by release.yml.
+name: Deploy cloud app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cloud/**'
+      - '.github/workflows/deploy-cloud.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # Workload Identity Federation: no stored Google key
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT: race-night-app
+  REGION: europe-west2
+  SERVICE: race-night
+  KEEP: 3
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cloud/package-lock.json
+      # A failing check stops the run before anything is deployed.
+      - name: Cloud app (typecheck, tests, build)
+        working-directory: cloud
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Build and deploy to Cloud Run
+        run: DEPLOY_ONLY=1 ./cloud/deploy/deploy.sh
+      - name: Keep only the last ${{ env.KEEP }} revisions and images
+        run: |
+          gcloud run revisions list --project "$PROJECT" --region "$REGION" --service "$SERVICE" \
+            --sort-by=~metadata.creationTimestamp --format='value(metadata.name)' \
+            | tail -n +$((KEEP + 1)) | while read -r rev; do
+              gcloud run revisions delete "$rev" --project "$PROJECT" --region "$REGION" --quiet || true
+            done
+          IMAGE="$REGION-docker.pkg.dev/$PROJECT/cloud-run-source-deploy/$SERVICE"
+          gcloud artifacts docker images list "$IMAGE" --include-tags --sort-by=~CREATE_TIME \
+            --format='value(version)' \
+            | tail -n +$((KEEP + 1)) | while read -r digest; do
+              gcloud artifacts docker images delete "$IMAGE@$digest" --delete-tags --quiet || true
+            done
