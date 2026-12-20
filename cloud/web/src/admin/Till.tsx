@@ -5,7 +5,7 @@ import { money } from '../shared/money.ts';
 import { nextLabel } from '../shared/phases.ts';
 import { SaddleCloth } from '../shared/SaddleCloth.tsx';
 import {
-  connect, isReady, loadSettings, printTickets, reconnect, saveSettings, supports,
+  connect, dotsFor, isReady, loadSettings, printTickets, reconnect, saveSettings, SIZES, supports, WIDTHS,
   type PrinterMode, type PrinterSettings, type TicketInfo,
 } from './printer.ts';
 import { toast } from './toast.tsx';
@@ -69,7 +69,13 @@ export function Till({ ov, refresh }: { ov: Overview; refresh: () => Promise<voi
   const live = useRef({ open, race, qty, printer, failed });
   live.current = { open, race, qty, printer, failed };
 
-  useEffect(() => { reconnect(printer).then(setPrinterName); }, [printer.mode]);
+  /** Notes the connected printer and, when its name says which width it needs, switches to that width. */
+  const connected = (name: string | null) => {
+    setPrinterName(name);
+    const dots = name && dotsFor(name);
+    if (dots) setPrinter((p) => { if (p.dots !== 576) return p; const s = { ...p, dots }; saveSettings(s); return s; });
+  };
+  useEffect(() => { reconnect(printer).then(connected); }, [printer.mode]);
 
   const show = (text: string, ok: boolean) => setFlash((f) => ({ text, ok, n: (f?.n ?? 0) + 1 }));
 
@@ -146,7 +152,7 @@ export function Till({ ov, refresh }: { ov: Overview; refresh: () => Promise<voi
     setPrinter(s); saveSettings(s); setPrinterName(null);
   };
   const pick = async () => {
-    try { setPrinterName(await connect(printer)); toast('Printer connected', 'ok'); }
+    try { connected(await connect(printer)); toast('Printer connected', 'ok'); }
     catch (e) { if ((e as Error).name !== 'NotFoundError') toast((e as Error).message); }
   };
   const testPrint = () => doPrint('test', [{
@@ -188,8 +194,10 @@ export function Till({ ov, refresh }: { ov: Overview; refresh: () => Promise<voi
           <option value="browser">Mac print dialog (any printer)</option>
         </select>
         <select value={printer.dots} onChange={(e) => { const s = { ...printer, dots: Number(e.target.value) }; setPrinter(s); saveSettings(s); }}>
-          <option value={576}>80 mm paper</option>
-          <option value={384}>58 mm paper</option>
+          {WIDTHS.map((w) => <option key={w.dots} value={w.dots}>{w.label}</option>)}
+        </select>
+        <select value={printer.size} onChange={(e) => { const s = { ...printer, size: Number(e.target.value) }; setPrinter(s); saveSettings(s); }}>
+          {SIZES.map((z) => <option key={z.size} value={z.size}>{z.label}</option>)}
         </select>
         {printer.mode === 'serial' && (
           <select value={printer.baud} onChange={(e) => { const s = { ...printer, baud: Number(e.target.value) }; setPrinter(s); saveSettings(s); setPrinterName(null); }}>
