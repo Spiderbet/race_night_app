@@ -83,7 +83,9 @@ cd cloud && ./deploy/deploy.sh
 
 The script is safe to re-run. It enables the APIs, creates the service accounts, the
 `race-night-app-race-videos` bucket and the secrets, then builds and deploys the `race-night`
-Cloud Run service in `europe-west2`, with min 0 and max 1 instance. It prints the URLs.
+Cloud Run service with min 0 and max 1 instance, and maps **https://races.fordycechristmas.app** to it
+(adding the DNS record). The service runs in `europe-west1`, because Cloud Run cannot attach a custom
+domain in London; the bucket and Firestore stay where they were. It prints the URLs.
 
 * The admin password is stored in Secret Manager:
   `gcloud secrets versions access latest --secret=rn-admin-password --project race-night-app`
